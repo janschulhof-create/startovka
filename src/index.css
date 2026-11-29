@@ -142,7 +142,7 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .mlinks span{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5A5F66;margin-right:2px}
 .mlinks a,.mlinks button{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid #D9D6CC;border-radius:9px;background:#FFFFFF;color:#15171A;font:600 13.5px Inter,sans-serif;text-decoration:none;cursor:pointer}
 .mnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);background:#FFFFFF;border-top:1px solid #E2E0D8;padding-bottom:env(safe-area-inset-bottom)}
-.mnav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;justify-content:center;border:0;background:none;font:600 12px Inter,sans-serif;color:#5A5F66;cursor:pointer}
+.mnav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;justify-content:center;border:0;background:none;font:600 11px Inter,sans-serif;color:#5A5F66;cursor:pointer}
 .mnav button.on{color:#C2410C}
 .sheet{position:fixed;inset:0;z-index:60;background:#FFFFFF;display:flex;flex-direction:column}
 .shead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #E2E0D8}
@@ -173,7 +173,7 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .locbox p{margin:0;flex:1 1 220px;font-size:14px;color:#2B2F35}
 .geobtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #C2410C;background:#FFFFFF;color:#C2410C;font:600 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .geobtn:hover{background:#FCE9DD}
-.mnav{grid-template-columns:repeat(4,1fr)}
+.mnav{grid-template-columns:repeat(5,1fr)}
 .wkhead{display:flex;align-items:baseline;gap:8px;margin:10px 0 0;font:700 17px 'Space Grotesk',sans-serif;color:#15171A}
 .wkhead span{font:500 13px Inter,sans-serif;color:#5A5F66}
 .tag.done{background:#E0EDE2;color:#24502F;border-color:#BFD8C4}

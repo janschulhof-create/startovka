@@ -13,6 +13,7 @@ import { downloadIcs } from './lib/ics'
 import MapView from './components/MapView'
 import AddRace, { rowToRace } from './components/AddRace'
 import MyResult from './components/MyResult'
+import Training from './components/Training'
 import { supabase } from './lib/auth'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
@@ -136,7 +137,7 @@ export default function App() {
   useEffect(() => { const f = () => setPath(location.pathname); window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f) }, [])
   const go = (p) => { if (p !== location.pathname) history.pushState(null, '', p); setPath(p); window.scrollTo(0, 0) }
   const raceId = (path.match(/^\/zavod\/([^/]+)\/?$/) || [])[1]
-  const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky)\/?$/) || [])[1]
+  const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky|trenink)\/?$/) || [])[1]
   const routeRace = raceId ? RACES.find((x) => x.id === decodeURIComponent(raceId)) : null
   const routed = !!(raceId || pageKind)
   const [report, setReport] = useState(null)
@@ -508,6 +509,7 @@ export default function App() {
           <nav aria-label={tr('Hlavní')} style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 14, flexWrap: 'wrap' }}>
             <a href="/" onClick={(e) => { e.preventDefault(); goView('seznam') }} style={{ color: !routed && !isRes && !isMuj ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && !isRes && !isMuj ? 700 : 500 }}>{tr('Kalendář')}</a>
             <a href="/" onClick={(e) => { e.preventDefault(); goView('vysledky') }} style={{ color: !routed && isRes ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && isRes ? 700 : 500 }}>{tr('Výsledky')}</a>
+            <a href="/trenink/" onClick={(e) => { e.preventDefault(); go('/trenink/') }} style={{ color: pageKind === 'trenink' ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: pageKind === 'trenink' ? 700 : 500 }}>{tr('Trénink')}</a>
             <span style={{ display: 'inline-flex', border: '1px solid #3A3E45', borderRadius: 8, overflow: 'hidden' }}>
               <button aria-pressed={getLang() === 'cs'} style={segBtn(getLang() === 'cs')} onClick={() => switchLang('cs')}>CZ</button>
               <button aria-pressed={getLang() === 'en'} style={segBtn(getLang() === 'en')} onClick={() => switchLang('en')} title="English">EN</button>
@@ -542,7 +544,8 @@ export default function App() {
         {!isMuj && !mob && !routed && filterPanel}
 
         <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: mob ? 12 : 18 }}>
-          {routed ? (pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
+          {routed ? (pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} />
+            : pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
             : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} /></RaceDetail>
             : <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}><p style={{ margin: '0 0 14px', fontSize: 17 }}>{ver ? tr('Tenhle závod jsme nenašli – možná byl smazán.') : tr('Načítám…')}</p><button className="btn" onClick={() => go('/')}>{tr('Zpět na závody')}</button></div>
           ) : (<>
@@ -630,6 +633,7 @@ export default function App() {
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button className="act" disabled={!n} onClick={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))}>{tr('Stáhnout do kalendáře (.ics)')}</button>
+                <button className="act" onClick={() => go('/trenink/')} style={{ background: '#C2410C', borderColor: '#C2410C', color: '#fff' }}>{tr('Můj trénink →')}</button>
                 <button className="act" onClick={() => setS((p) => ({ ...p, view: 'seznam' }))}>{tr('Zpět na všechny závody')}</button>
               </div>
               <p style={{ margin: 0, flexBasis: '100%', fontSize: 12.5, color: '#9AA0A8' }}>{tr('Soubor .ics otevřeš v Google, Apple i Outlook kalendáři. Automatický odběr se změnami termínů přidáme v další verzi.')}</p>
@@ -682,9 +686,10 @@ export default function App() {
 
       {mob && (
         <nav className="mnav" aria-label={tr('Zobrazení')}>
-          <button className={s.view === 'seznam' ? 'on' : ''} onClick={() => goView('seznam')}><Icon size={20} d={<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />} />{tr('Kalendář')}</button>
+          <button className={s.view === 'seznam' && !routed ? 'on' : ''} onClick={() => goView('seznam')}><Icon size={20} d={<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />} />{tr('Kalendář')}</button>
           <button className={isRes ? 'on' : ''} onClick={() => goView('vysledky')}><Icon size={20} d={<><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" /></>} />{tr('Výsledky')}</button>
           <button className={s.view === 'mapa' ? 'on' : ''} onClick={() => goView('mapa')}><Icon size={20} d={<><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></>} />{tr('Mapa')}</button>
+          <button className={pageKind === 'trenink' ? 'on' : ''} onClick={() => go('/trenink/')}><Icon size={20} d={<path d="M3 12h4l3-8 4 16 3-8h4" />} />{tr('Trénink')}</button>
           <button className={isMuj ? 'on' : ''} onClick={() => goView('muj')}><Icon size={20} d={<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />} />{tr('Můj kalendář')}{user && saved.length ? ' (' + saved.length + ')' : ''}</button>
         </nav>
       )}
