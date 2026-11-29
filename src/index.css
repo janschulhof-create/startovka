@@ -182,3 +182,27 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .gbtn.pv-apple{background:#000;color:#fff;border-color:#000}.gbtn.pv-apple:hover{background:#222}
 .gbtn.pv-seznam{border-color:#CC0000;color:#CC0000}.gbtn.pv-seznam:hover{background:#FFF5F5}
 .gbtn:disabled{opacity:.6;cursor:wait}
+
+/* Doporučené závody */
+.feat{display:flex;flex-direction:column;gap:12px}
+.feat-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.feat-head h2{margin:0;font:700 22px 'Space Grotesk',sans-serif}
+.feat-head span{font-size:14px;color:#5A5F66}
+.feat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.feat-row.mscroll{display:flex}
+.feat-row.mscroll .feat-card{width:78vw;max-width:320px}
+.feat-card{position:relative;background:#fff;border:1px solid #E4E1D8;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,transform .15s}
+.feat-card:hover{box-shadow:0 10px 28px rgba(21,23,26,.12);transform:translateY(-2px)}
+.feat-link{color:inherit;text-decoration:none;display:flex;flex-direction:column;flex:1}
+.feat-img{position:relative;aspect-ratio:16/9;background:#2E3238 center/cover no-repeat}
+.feat-img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 40%,rgba(0,0,0,0) 65%,rgba(0,0,0,.45) 100%)}
+.feat-badge{position:absolute;z-index:1;top:10px;left:10px;background:#C2410C;color:#fff;font:600 12px Inter,sans-serif;padding:5px 10px;border-radius:999px}
+.feat-date{position:absolute;z-index:1;bottom:10px;left:12px;color:#fff;font:700 18px 'Space Grotesk',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.feat-body{padding:14px 16px 30px;display:flex;flex-direction:column;gap:6px}
+.feat-body h3{margin:0;font:700 19px/1.2 'Space Grotesk',sans-serif}
+.feat-place{margin:0;font-size:14px;color:#5A5F66}
+.feat-hook{margin:0;font-size:14.5px;color:#26292E}
+.feat-trk{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.feat-credit{position:absolute;right:10px;bottom:8px;font-size:10.5px;color:#9AA0A8;text-decoration:none}
+.feat-credit:hover{text-decoration:underline}
+@media (max-width:900px){.feat-row:not(.mscroll){grid-template-columns:1fr}}

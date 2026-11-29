@@ -14,6 +14,7 @@ import MapView from './components/MapView'
 import AddRace, { rowToRace } from './components/AddRace'
 import MyResult from './components/MyResult'
 import Training from './components/Training'
+import Featured from './components/Featured'
 import { supabase } from './lib/auth'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
@@ -563,6 +564,8 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {s.view === 'seznam' && !isMuj && <Featured races={RACES} today={TODAY} kmOf={kmOf} go={go} mob={mob} />}
 
           {mob ? (
             <div className="mtool">
