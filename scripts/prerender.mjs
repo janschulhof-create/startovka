@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const SITE = (process.env.SITE_URL || 'https://rundar-run.vercel.app').replace(/\/$/, '')
+const SITE = (process.env.SITE_URL || 'https://www.rundar.run').replace(/\/$/, '')
 const DIST = 'dist'
 const tmp = path.join('node_modules', '.cache', 'races.prerender.mjs')
 fs.mkdirSync(path.dirname(tmp), { recursive: true })
@@ -56,7 +56,7 @@ for (const r of RACES) {
   n++
 }
 const STATIC = [
-  ['/o-projektu/', 'O projektu a zdroje dat | Rundar', 'Odkud Rundar bere závody, jak funguje a kdo za ní stojí.'],
+  ['/o-projektu/', 'O projektu a zdroje dat | Rundar', 'Odkud Rundar bere závody, jak funguje a kdo za ním stojí.'],
   ['/ochrana-udaju/', 'Ochrana osobních údajů | Rundar', 'Jak Rundar nakládá s osobními údaji (GDPR).'],
   ['/podminky/', 'Podmínky používání | Rundar', 'Podmínky používání webu Rundar.'],
 ]

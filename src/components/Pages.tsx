@@ -10,7 +10,7 @@ const H2 = { margin: '22px 0 8px', fontFamily: "'Space Grotesk', sans-serif", fo
 const P = { margin: '0 0 10px', fontSize: 15, lineHeight: 1.65, color: '#33373D', maxWidth: '75ch' }
 const BOX = { background: '#FFFFFF', border: '1px solid #E2E0D8', borderRadius: 14, padding: '22px 22px 18px' }
 
-export const SITE = typeof location !== 'undefined' ? location.origin : 'https://rundar-run.vercel.app'
+export const SITE = 'https://www.rundar.run'
 export const raceUrl = (r) => '/zavod/' + r.id + '/'
 
 /** Anonymní identifikátor prohlížeče – jen aby jeden člověk nemohl hlášení „nafouknout“. */
