@@ -14,7 +14,7 @@ import MapView from './components/MapView'
 import AddRace, { rowToRace } from './components/AddRace'
 import MyResult from './components/MyResult'
 import Training from './components/Training'
-import Featured from './components/Featured'
+import Featured, { RECOMMENDED } from './components/Featured'
 import { supabase } from './lib/auth'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
@@ -751,7 +751,7 @@ export default function App() {
 
 function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, initOpen = false }) {
   const [open, setOpen] = useState(initOpen)
-  const nameLink = (st) => <a href={'/zavod/' + r.id + '/'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen && onOpen() }} style={{ color: 'inherit', textDecoration: 'none', ...st }}>{r.name}</a>
+  const nameLink = (st) => <><a href={'/zavod/' + r.id + '/'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen && onOpen() }} style={{ color: 'inherit', textDecoration: 'none', ...st }}>{r.name}</a>{RECOMMENDED.has(r.id) && <span className="recb">★ {tr('Doporučujeme')}</span>}</>
   const warn = r.reported >= 2 ? <span className="tag" style={{ background: '#FDECEC', color: '#912018', marginLeft: 6 }}>{tr('⚠ Nahlášeno jako možná zrušené – ověř u pořadatele')}</span> : null
   const d = new Date(r.from + 'T12:00:00')
   const d2 = r.to ? new Date(r.to + 'T12:00:00') : null

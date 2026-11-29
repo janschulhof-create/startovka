@@ -206,3 +206,4 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .feat-credit{position:absolute;right:10px;bottom:8px;font-size:10.5px;color:#9AA0A8;text-decoration:none}
 .feat-credit:hover{text-decoration:underline}
 @media (max-width:900px){.feat-row:not(.mscroll){grid-template-columns:1fr}}
+.recb{display:inline-block;vertical-align:middle;margin-left:8px;background:#C2410C;color:#fff;font:600 11.5px/1 Inter,sans-serif;padding:4px 8px;border-radius:999px;white-space:nowrap}
