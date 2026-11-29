@@ -13,6 +13,9 @@ globalThis.localStorage = { getItem: () => null, setItem() {} }
 try { Object.defineProperty(globalThis, 'navigator', { value: { language: 'cs' }, configurable: true }) } catch { /* ignore */ }
 globalThis.document = { documentElement: {} }
 const { RACES, SURFLAB, regionLabel } = await import(path.resolve(tmp) + '?t=' + Date.now())
+const tmpB = path.join('node_modules', '.cache', 'blog.prerender.mjs')
+await build({ entryPoints: ['src/data/blog.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpB, logLevel: 'silent' })
+const { POSTS, fmtDate } = await import(path.resolve(tmpB) + '?t=' + Date.now())
 
 const tpl = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -20,8 +23,9 @@ const MON = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'červ
 const fmt = (iso) => { const d = new Date(iso + 'T12:00:00'); return d.getDate() + '. ' + MON[d.getMonth()] + ' ' + d.getFullYear() }
 const km = (r) => r.tracks.map((t) => String(t[0]).replace('.', ',') + ' km').join(', ')
 
-function page(urlPath, title, desc, body, extraHead = '') {
+function page(urlPath, title, desc, body, extraHead = '', img = '') {
   let h = tpl
+  if (img) h = h.replace(/(<meta (?:property|name)="(?:og|twitter):image" content=")[^"]*"/g, '$1' + SITE + img + '"')
   h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + esc(title) + '</title>')
   h = h.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="' + esc(desc) + '" />')
   h = h.replace(/<meta property="og:title"[^>]*>/, '<meta property="og:title" content="' + esc(title) + '" />')
@@ -61,6 +65,18 @@ const STATIC = [
   ['/podminky/', 'Podmínky používání | Rundar', 'Podmínky používání webu Rundar.'],
 ]
 for (const [p, t, d] of STATIC) { page(p, t, d, ''); urls.push(SITE + p) }
+// blog
+const posts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
+page('/blog/', 'Blog – tipy na běžecké závody | Rundar', 'Tipy na běžecké závody, výběry podle regionu a sezóny a novinky z Rundaru.',
+  '<main style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px"><p><a href="/">Rundar</a></p><h1>Blog</h1>' + posts.map((p) => '<article><h2><a href="/blog/' + p.slug + '/">' + esc(p.title) + '</a></h2><p>' + esc(p.perex) + '</p></article>').join('') + '</main>')
+urls.push(SITE + '/blog/')
+for (const p of posts) {
+  const u = '/blog/' + p.slug + '/'
+  const ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.perex, datePublished: p.date, image: SITE + p.cover, url: SITE + u, inLanguage: 'cs', author: { '@type': 'Organization', name: 'Rundar' }, publisher: { '@type': 'Organization', name: 'Rundar', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } } }
+  let h = '<main style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px"><p><a href="/blog/">Rundar – blog</a></p><h1>' + esc(p.title) + '</h1><p>' + esc(fmtDate(p.date)) + '</p><p>' + esc(p.perex) + '</p>' + p.html + '</main>'
+  page(u, p.title + ' | Rundar', p.perex, h, '<meta property="article:published_time" content="' + p.date + '" /><script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>', p.cover)
+  urls.push(SITE + u)
+}
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map((u) => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n')
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + SITE + '/sitemap.xml\n')
 console.log('prerender: ' + n + ' závodů, sitemap ' + urls.length + ' adres')

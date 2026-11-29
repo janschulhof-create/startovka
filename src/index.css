@@ -207,3 +207,31 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .feat-credit:hover{text-decoration:underline}
 @media (max-width:900px){.feat-row:not(.mscroll){grid-template-columns:1fr}}
 .recb{display:inline-block;vertical-align:middle;margin-left:8px;background:#C2410C;color:#fff;font:600 11.5px/1 Inter,sans-serif;padding:4px 8px;border-radius:999px;white-space:nowrap}
+
+/* Blog */
+.blog{max-width:860px;width:100%;margin:0 auto}
+.bback{color:#C2410C;font-weight:600;text-decoration:none;font-size:15px}
+.btitle{font:700 40px/1.1 'Space Grotesk',sans-serif;margin:14px 0 10px;letter-spacing:-.02em}
+.bsub{font-size:17px;color:#5A5F66;margin:0 0 22px}
+.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.bcard{display:flex;flex-direction:column;background:#fff;border:1px solid #E4E1D8;border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:box-shadow .15s,transform .15s}
+.bcard:hover{box-shadow:0 10px 28px rgba(21,23,26,.12);transform:translateY(-2px)}
+.bcard.big{grid-column:1/-1}
+.bcard-img{aspect-ratio:1200/630;background:#2E3238 center/cover no-repeat}
+.bcard-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.bcard-body h2{margin:0;font:700 21px/1.2 'Space Grotesk',sans-serif}
+.bcard.big .bcard-body h2{font-size:28px}
+.bmeta{margin:0;font-size:13px;color:#7A7F86}
+.bperex{margin:0;font-size:15px;color:#3A3F46;line-height:1.5}
+.bmore{color:#C2410C;font-weight:600;font-size:14.5px;margin-top:4px}
+.blead{font-size:19px;line-height:1.5;color:#3A3F46;margin:0 0 20px}
+.bcover{width:100%;border-radius:16px;display:block;margin:0 0 24px;aspect-ratio:1200/630;object-fit:cover}
+.bbody{font-size:17px;line-height:1.7;color:#22252A}
+.bbody h2{font:700 26px/1.2 'Space Grotesk',sans-serif;margin:34px 0 10px}
+.bbody p{margin:0 0 16px}
+.bbody ul{padding-left:22px;margin:0 0 18px}
+.bbody li{margin:0 0 10px}
+.bbody a{color:#C2410C}
+.bshare{display:flex;gap:10px;flex-wrap:wrap;margin:30px 0 10px;padding-top:20px;border-top:1px solid #E4E1D8}
+.bmore-h{font:700 22px 'Space Grotesk',sans-serif;margin:30px 0 14px}
+@media (max-width:700px){.bgrid{grid-template-columns:1fr}.btitle{font-size:30px}.bbody{font-size:16.5px}.bcard.big .bcard-body h2{font-size:23px}}

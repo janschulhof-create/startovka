@@ -107,6 +107,7 @@ export function Footer({ go, onContact, mob }) {
   return (
     <footer style={{ borderTop: '1px solid #E2E0D8', marginTop: 8, paddingTop: 16, display: 'flex', flexWrap: 'wrap', gap: '10px 18px', fontSize: 13.5, color: '#5A5F66', paddingBottom: mob ? 8 : 0 }}>
       <span style={{ fontWeight: 600, color: '#15171A' }}>Rundar</span>
+      {A('/blog/', 'Blog')}
       {A('/o-projektu/', 'O projektu a zdroje dat')}
       {A('/ochrana-udaju/', 'Ochrana osobních údajů')}
       {A('/podminky/', 'Podmínky')}

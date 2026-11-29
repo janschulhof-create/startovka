@@ -15,6 +15,7 @@ import AddRace, { rowToRace } from './components/AddRace'
 import MyResult from './components/MyResult'
 import Training from './components/Training'
 import Featured, { RECOMMENDED } from './components/Featured'
+import { BlogList, BlogPost } from './components/Blog'
 import { supabase } from './lib/auth'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
@@ -138,16 +139,17 @@ export default function App() {
   useEffect(() => { const f = () => setPath(location.pathname); window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f) }, [])
   const go = (p) => { if (p !== location.pathname) history.pushState(null, '', p); setPath(p); window.scrollTo(0, 0) }
   const raceId = (path.match(/^\/zavod\/([^/]+)\/?$/) || [])[1]
-  const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky|trenink)\/?$/) || [])[1]
+  const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky|trenink|blog)\/?$/) || [])[1]
+  const blogSlug = (path.match(/^\/blog\/([^/]+)\/?$/) || [])[1]
   const routeRace = raceId ? RACES.find((x) => x.id === decodeURIComponent(raceId)) : null
-  const routed = !!(raceId || pageKind)
+  const routed = !!(raceId || pageKind || blogSlug)
   const [report, setReport] = useState(null)
   const [toastMsg, setToastMsg] = useState('')
   const toast = (m) => { setToastMsg(m); setTimeout(() => setToastMsg(''), 2600) }
   useEffect(() => { loadReports().then((ch) => { if (ch) setVer((v) => v + 1) }) }, [ver > 0])
   useEffect(() => {
     if (routeRace) document.title = routeRace.name + ' – ' + routeRace.place.split(' – ')[0] + ' | Rundar'
-    else if (!pageKind) document.title = tr('Rundar – běžecké závody v Česku')
+    else if (!pageKind && !blogSlug) document.title = tr('Rundar – běžecké závody v Česku')
   }, [routeRace, pageKind])
   const nearbyOf = (r) => RACES.filter((x) => x.id !== r.id && !isPast(x) && !(x.user && x.reported >= 3)).map((x) => [x, kmFrom(r, x)]).filter((a) => a[1] <= 40).sort((a, b) => a[0].from.localeCompare(b[0].from)).slice(0, 6).map((a) => a[0])
   const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r) })
@@ -511,6 +513,7 @@ export default function App() {
             <a href="/" onClick={(e) => { e.preventDefault(); goView('seznam') }} style={{ color: !routed && !isRes && !isMuj ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && !isRes && !isMuj ? 700 : 500 }}>{tr('Kalendář')}</a>
             <a href="/" onClick={(e) => { e.preventDefault(); goView('vysledky') }} style={{ color: !routed && isRes ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && isRes ? 700 : 500 }}>{tr('Výsledky')}</a>
             <a href="/trenink/" onClick={(e) => { e.preventDefault(); go('/trenink/') }} style={{ color: pageKind === 'trenink' ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: pageKind === 'trenink' ? 700 : 500 }}>{tr('Trénink')}</a>
+            <a href="/blog/" onClick={(e) => { e.preventDefault(); go('/blog/') }} style={{ color: pageKind === 'blog' || blogSlug ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: pageKind === 'blog' || blogSlug ? 700 : 500 }}>{tr('Blog')}</a>
             <span style={{ display: 'inline-flex', border: '1px solid #3A3E45', borderRadius: 8, overflow: 'hidden' }}>
               <button aria-pressed={getLang() === 'cs'} style={segBtn(getLang() === 'cs')} onClick={() => switchLang('cs')}>CZ</button>
               <button aria-pressed={getLang() === 'en'} style={segBtn(getLang() === 'en')} onClick={() => switchLang('en')} title="English">EN</button>
@@ -545,7 +548,7 @@ export default function App() {
         {!isMuj && !mob && !routed && filterPanel}
 
         <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: mob ? 12 : 18 }}>
-          {routed ? (pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} />
+          {routed ? (blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} />
             : pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
             : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} /></RaceDetail>
             : <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}><p style={{ margin: '0 0 14px', fontSize: 17 }}>{ver ? tr('Tenhle závod jsme nenašli – možná byl smazán.') : tr('Načítám…')}</p><button className="btn" onClick={() => go('/')}>{tr('Zpět na závody')}</button></div>
