@@ -10,10 +10,17 @@ export const FEATURED = [
   { id: 'cb-silvestrovsky-beh-okolo-3-prehrad-2026', name: 'Silvestrovský běh okolo 3 přehrad', place: 'Jablonec nad Nisou', hook: 'Silvestrovská pětka kolem jabloneckých přehrad', img: '/featured/silvestr-3-prehrady.jpg', pos: '50% 45%' },
 ]
 
-// Odznak „Doporučujeme“ v seznamu: všechny doporučené + tematické výběry (např. Mikulášské běhy 5. 12. 2026)
+// Odznak „Doporučujeme“ v seznamu: horní trojice + ruční výběr zajímavých závodů (pestrý mix termínů, krajů a typů)
 export const RECOMMENDED = new Set([...FEATURED.map((f) => f.id),
-  'cb-mikulassky-beh-2026', 'rl-zbl-mikulassky-beh', 'rl-mikulassky-vodacky-pulmaraton-hradec-kralove', 'rl-certovska-5', 'rl-certovsky-beh',
-  't3-mikulassky-beh-olomouc-2026-12-05', 't3-mikulassky-lesni-beh-struharov-u-mnichovic-2026-12-05'])
+  // 4.–5. 12.
+  't3-prazska-stovka-praha-kraj-hlavni-mesto-praha-2026-12-04', 'rl-mikulassky-vodacky-pulmaraton-hradec-kralove', 'rl-maraton-praha-dobris',
+  'rl-christmas-night-run-olomouc', 't3-mikulassky-lesni-beh-struharov-u-mnichovic-2026-12-05',
+  // 12. 12.
+  'cb-christmas-run-praha-2026', 'cb-winter-milada-run-2026',
+  // Vánoce a Silvestr
+  'rl-vanocni-maraton-plzen', 'rl-vanocni-beh-na-sneznik', 'cb-pulnocni-silvestrovsko-novorocni-beh-metropoli-2026',
+  // leden
+  'sn-bezrucak', 'js-winter-weekend', 'cb-zimni-beh-na-blanik-2027'])
 
 const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so']
 function when(r) {
