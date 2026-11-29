@@ -9,7 +9,7 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } })
-const ALLOWED_REDIRECT = /^https:\/\/(www\.)?rundar\.run\/|^https:\/\/rundar-run\.vercel\.app\/|^http:\/\/localhost(:\d+)?\//
+const ALLOWED_REDIRECT = /^https:\/\/(www\.)?rundar\.run\/|^https:\/\/rundar-run\.vercel\.app\/|^https:\/\/rundar-test\.vercel\.app\/|^http:\/\/localhost(:\d+)?\//
 const RUN_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun'])
 
 Deno.serve(async (req) => {
