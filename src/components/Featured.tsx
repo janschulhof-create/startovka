@@ -3,20 +3,11 @@
 import { tr } from '../lib/i18n'
 import { fmtKm } from '../data/races'
 
-// Pořadí = priorita. Fotky: dokud nemáme fotky od pořadatelů, používáme volně licencované snímky místa z Wikimedia Commons (uvedení autora je povinné).
+// Pořadí = priorita. Fotky dodané pořadateli leží v public/featured/. Volitelně credit/lic/src pro uvedení autora.
 export const FEATURED = [
-  { id: 'js-winter-skyrace', hook: 'Zimní skyrace přes vrchol Ještědu',
-    img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Je%C5%A1t%C4%9Bd_-_Libereck%C3%BD_kraj_-_Jizersk%C3%A9_hory_-_podzim_zima_-_prvn%C3%AD_sn%C3%ADh_07.jpg/960px-Je%C5%A1t%C4%9Bd_-_Libereck%C3%BD_kraj_-_Jizersk%C3%A9_hory_-_podzim_zima_-_prvn%C3%AD_sn%C3%ADh_07.jpg',
-    pos: '50% 30%', credit: 'Jan Široký', lic: 'CC BY-SA 4.0',
-    src: 'https://commons.wikimedia.org/wiki/File:Je%C5%A1t%C4%9Bd_-_Libereck%C3%BD_kraj_-_Jizersk%C3%A9_hory_-_podzim_zima_-_prvn%C3%AD_sn%C3%ADh_07.jpg' },
-  { id: 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13', name: 'Trailová Závist', place: 'Zvole u Prahy', hook: 'Trail kolem keltského hradiště Závist',
-    img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Hradi%C5%A1t%C4%9B_Z%C3%A1vist_u_Zbraslavi.jpg/960px-Hradi%C5%A1t%C4%9B_Z%C3%A1vist_u_Zbraslavi.jpg',
-    pos: '50% 60%', credit: 'Prazak', lic: 'CC BY 3.0',
-    src: 'https://commons.wikimedia.org/wiki/File:Hradi%C5%A1t%C4%9B_Z%C3%A1vist_u_Zbraslavi.jpg' },
-  { id: 'cb-silvestrovsky-lazensky-beh-2026', name: 'Silvestrovský lázeňský běh', place: 'Poděbrady', hook: 'Rozlučka s rokem lázeňským parkem',
-    img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/L%C3%A1ze%C5%88sk%C3%BD_park%2C_Pod%C4%9Bbrady_%282019%29_08.jpg/960px-L%C3%A1ze%C5%88sk%C3%BD_park%2C_Pod%C4%9Bbrady_%282019%29_08.jpg',
-    pos: '50% 55%', credit: 'Michal Louč', lic: 'CC BY-SA 4.0',
-    src: 'https://commons.wikimedia.org/wiki/File:L%C3%A1ze%C5%88sk%C3%BD_park,_Pod%C4%9Bbrady_(2019)_08.jpg' },
+  { id: 'js-winter-skyrace', hook: 'Zimní skyrace přes vrchol Ještědu', img: '/featured/jested-winter-skyrace.jpg', pos: '50% 35%' },
+  { id: 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13', name: 'Trailová Závist', place: 'Zvole u Prahy', hook: 'Zimní trail jižně od Prahy', img: '/featured/trailova-zavist.jpg', pos: '50% 62%' },
+  { id: 'cb-silvestrovsky-beh-okolo-3-prehrad-2026', name: 'Silvestrovský běh okolo 3 přehrad', place: 'Jablonec nad Nisou', hook: 'Silvestrovská pětka kolem jabloneckých přehrad', img: '/featured/silvestr-3-prehrady.jpg', pos: '50% 45%' },
 ]
 
 const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so']
@@ -55,7 +46,7 @@ export default function Featured({ races, today, kmOf, go, mob }) {
                   <div className="feat-trk">{r.tracks.slice(0, 4).map((t, i) => <span key={i} className="trk"><b>{fmtKm(t[0])} km</b></span>)}</div>
                 </div>
               </a>
-              <a className="feat-credit" href={f.src} target="_blank" rel="noopener">{tr('Foto')}: {f.credit}, {f.lic}</a>
+              {f.credit && <a className="feat-credit" href={f.src} target="_blank" rel="noopener">{tr('Foto')}: {f.credit}{f.lic ? ', ' + f.lic : ''}</a>}
             </article>
           )
         })}
