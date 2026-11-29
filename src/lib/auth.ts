@@ -8,6 +8,8 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
 /** Bez klíčů Supabase běží aplikace v testovacím režimu: účet a uložené závody jen v tomto prohlížeči. */
 export const DEMO = !supabase
+/** Uživatel přišel z odkazu „obnovit heslo“ – musíme ho nechat nastavit nové heslo. */
+export const RECOVERY = typeof location !== 'undefined' && /type=recovery/.test(location.hash + location.search)
 
 const LS_USER = 'startovka.demoUser'
 const LS_SAVED = 'startovka.saved.'
@@ -36,9 +38,9 @@ export async function currentUser(): Promise<AppUser | null> {
   return data.session ? toUser(data.session.user) : null
 }
 
-export function onAuthChange(cb: (u: AppUser | null) => void): () => void {
+export function onAuthChange(cb: (u: AppUser | null, event?: string) => void): () => void {
   if (!supabase) return () => {}
-  const { data } = supabase.auth.onAuthStateChange((_e, session) => cb(session ? toUser(session.user) : null))
+  const { data } = supabase.auth.onAuthStateChange((e, session) => cb(session ? toUser(session.user) : null, e))
   return () => data.subscription.unsubscribe()
 }
 
@@ -79,6 +81,12 @@ export async function resetPassword(email: string): Promise<string> {
   return error ? czError(error.message) : 'Poslali jsme ti odkaz pro nastavení nového hesla.'
 }
 
+export async function updatePassword(password: string): Promise<string | null> {
+  if (!supabase) return null
+  const { error } = await supabase.auth.updateUser({ password })
+  return error ? czError(error.message) : null
+}
+
 export async function signOut() {
   if (!supabase) { lsDel(LS_USER); return }
   await supabase.auth.signOut()
@@ -99,9 +107,27 @@ export async function setSaved(u: AppUser, raceId: string, on: boolean, all: str
 }
 
 function czError(m: string): string {
-  if (/invalid login credentials/i.test(m)) return 'Nesprávný e-mail nebo heslo.'
+  if (/invalid login credentials/i.test(m)) return 'Nesprávný e-mail nebo heslo. Pokud si heslo nepamatuješ, klikni níž na „Zapomenuté heslo“.'
+  if (/same.*password|different from the old/i.test(m)) return 'Nové heslo musí být jiné než to staré.'
   if (/already registered/i.test(m)) return 'Tento e-mail už má účet – zkus se přihlásit.'
   if (/email not confirmed/i.test(m)) return 'E-mail ještě není potvrzený – podívej se do schránky.'
   if (/password/i.test(m) && /6|8|characters/i.test(m)) return 'Heslo je příliš krátké.'
   return m
+}
+
+/* ---- Moje výsledky ---- */
+export type MyResult = { race_id: string; distance: number | null; time: string | null; place: number | null; note: string | null }
+const LS_RES = 'startovka.results.'
+export async function loadResults(u: AppUser): Promise<Record<string, MyResult>> {
+  let list: MyResult[] = []
+  if (!supabase) list = ls<MyResult[]>(LS_RES + u.email, [])
+  else { const { data, error } = await supabase.from('user_results').select('race_id,distance,time,place,note'); if (error) console.warn(error); list = (data || []) as MyResult[] }
+  const m: Record<string, MyResult> = {}; list.forEach((r) => { m[r.race_id] = r }); return m
+}
+export async function saveResult(u: AppUser, r: MyResult | null, raceId: string, all: Record<string, MyResult>): Promise<string | null> {
+  if (!supabase) { lsSet(LS_RES + u.email, Object.values(all)); return null }
+  const q = r ? supabase.from('user_results').upsert({ ...r, user_id: u.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id,race_id' })
+    : supabase.from('user_results').delete().eq('user_id', u.id).eq('race_id', raceId)
+  const { error } = await q
+  return error ? error.message : null
 }

@@ -7,11 +7,12 @@ import {
 } from './data/races'
 import {
   DEMO, currentUser, onAuthChange, signInGoogle, signUpEmail, signInEmail, resetPassword, signOut,
-  loadSaved, setSaved, setPendingSave, takePendingSave,
+  loadSaved, setSaved, setPendingSave, takePendingSave, RECOVERY, updatePassword, loadResults, saveResult,
 } from './lib/auth'
 import { downloadIcs } from './lib/ics'
 import MapView from './components/MapView'
 import AddRace, { rowToRace } from './components/AddRace'
+import MyResult from './components/MyResult'
 import { supabase } from './lib/auth'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
@@ -62,6 +63,12 @@ function weekLabel(iso) {
   return { key: isoD(mon), label: (dow >= 5 ? tr('Víkend ') + f(addD(mon, 5)) + '–' + f(sun) : tr('Týden ') + f(mon) + '–' + f(sun)) }
 }
 const GOOGLE = import.meta.env.VITE_AUTH_GOOGLE === '1'
+const QWHEN_RES = [
+  { id: 'vcera', label: tr('Včera'), range: () => { const y = isoD(addD(today0(), -1)); return [y, y] } },
+  { id: 'minuly', label: tr('Minulý víkend'), range: () => weekend(-1) },
+  { id: 't7', label: tr('Posledních 7 dní'), range: () => [isoD(addD(today0(), -7)), isoD(addD(today0(), -1))] },
+  { id: 't30', label: tr('Posledních 30 dní'), range: () => [isoD(addD(today0(), -30)), isoD(addD(today0(), -1))] },
+]
 const QWHEN = [
   { id: 'dnes', label: tr('Dnes'), range: () => { const t = isoD(today0()); return [t, t] } },
   { id: 'zitra', label: tr('Zítra'), range: () => { const t = isoD(addD(today0(), 1)); return [t, t] } },
@@ -170,19 +177,29 @@ export default function App() {
   // ---- účet ----
   const [user, setUser] = useState(null)
   const [saved, setSavedState] = useState([])
-  const [auth, setAuth] = useState({ open: false, mode: 'login', name: '', email: '', pass: '', error: '', info: '', busy: false, pending: null })
+  const [myRes, setMyRes] = useState({})
+  async function putResult(raceId, v) {
+    const all = { ...myRes }; if (v) all[raceId] = v; else delete all[raceId]
+    setMyRes(all)
+    return saveResult(user, v, raceId, all)
+  }
+  const [auth, setAuth] = useState({ open: RECOVERY, mode: RECOVERY ? 'newpass' : 'login', name: '', email: '', pass: '', error: '', info: '', busy: false, pending: null })
 
   async function afterLogin(u) {
     setUser(u)
+    loadResults(u).then(setMyRes)
     let list = await loadSaved(u)
     const p = takePendingSave() || auth.pending
     if (p && !list.includes(p)) { list = [...list, p]; await setSaved(u, p, true, list) }
     setSavedState(list)
-    setAuth((a) => ({ ...a, open: false, pass: '', error: '', info: '', busy: false, pending: null }))
+    setAuth((a) => (a.mode === 'newpass' ? a : { ...a, open: false, pass: '', error: '', info: '', busy: false, pending: null }))
   }
   useEffect(() => {
     currentUser().then((u) => { if (u) afterLogin(u) })
-    return onAuthChange((u) => { if (u) afterLogin(u); else { setUser(null); setSavedState([]) } })
+    return onAuthChange((u, ev) => {
+      if (ev === 'PASSWORD_RECOVERY') { if (u) { setUser(u); loadSaved(u).then(setSavedState); loadResults(u).then(setMyRes) } setAuth((a) => ({ ...a, open: true, mode: 'newpass', pass: '', error: '', info: '' })); return }
+      if (u) afterLogin(u); else { setUser(null); setSavedState([]); setMyRes({}) }
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -203,6 +220,15 @@ export default function App() {
     const r = auth.mode === 'register' ? await signUpEmail(auth.name.trim(), email, auth.pass) : await signInEmail(email, auth.pass)
     if (r.user) return afterLogin(r.user)
     setAuth((a) => ({ ...a, busy: false, error: r.error || '', info: r.info || '' }))
+  }
+  async function doNewPass() {
+    if (auth.pass.length < 8) return setAuth((a) => ({ ...a, error: tr('Heslo musí mít alespoň 8 znaků.') }))
+    setAuth((a) => ({ ...a, busy: true, error: '' }))
+    const e = await updatePassword(auth.pass)
+    if (e) return setAuth((a) => ({ ...a, busy: false, error: e }))
+    try { history.replaceState(null, '', location.pathname) } catch { /* ignore */ }
+    setAuth((a) => ({ ...a, open: false, mode: 'login', pass: '', busy: false }))
+    toast(tr('Nové heslo je uložené. Příště se s ním přihlásíš.'))
   }
   async function doReset() {
     const email = auth.email.trim()
@@ -248,7 +274,7 @@ export default function App() {
   const isRes = s.view === 'vysledky' && !isMuj
 
   const res = useMemo(() => {
-    const list = isMuj ? RACES.filter((r) => saved.includes(r.id)) : RACES.filter((r) => match(r, isRes ? 'month' : ''))
+    const list = isMuj ? RACES.filter((r) => saved.includes(r.id)) : RACES.filter((r) => match(r, ''))
     const minKm = (r) => (r.tracks.length ? Math.min(...r.tracks.map((t) => t[0])) : 9999)
     if (s.sort === 'blizko' && !isMuj) list.sort((a, b) => kmOf(a) - kmOf(b))
     else if (s.sort === 'kratke' && !isMuj) list.sort((a, b) => minKm(a) - minKm(b))
@@ -268,7 +294,9 @@ export default function App() {
   const months = (() => {
     const base = RACES.filter((r) => match(r, 'month'))
     const mc = []; let y = 2026, m = 10
-    for (let i = 0; i < 12; i++) { const key = y + '-' + (m + 1 < 10 ? '0' : '') + (m + 1); mc.push({ key, mm: m, yy: y, cnt: base.filter((r) => r.from.slice(0, 7) === key).length }); m++; if (m > 11) { m = 0; y++ } }
+    if (isRes) { y = +RES_FROM.slice(0, 4); m = +RES_FROM.slice(5, 7) - 1 }
+    const nM = isRes ? (+TODAY.slice(0, 4) - y) * 12 + (+TODAY.slice(5, 7) - 1 - m) + 1 : 12
+    for (let i = 0; i < nM; i++) { const key = y + '-' + (m + 1 < 10 ? '0' : '') + (m + 1); mc.push({ key, mm: m, yy: y, cnt: base.filter((r) => r.from.slice(0, 7) === key).length }); m++; if (m > 11) { m = 0; y++ } }
     const mx = Math.max(1, ...mc.map((x) => x.cnt))
     return mc.map((x) => ({ ...x, h: 4 + Math.round((x.cnt / mx) * 74), on: s.month === x.key }))
   })()
@@ -311,6 +339,9 @@ export default function App() {
       const today = new Date(); today.setHours(0, 0, 0, 0)
       const next = res.find((r) => new Date(r.from + 'T00:00:00') >= today)
       mujSummary = n + (n === 1 ? tr(' uložený závod') : n <= 4 ? tr(' uložené závody') : tr(' uložených závodů'))
+      const done = res.filter(isPast).length, withRes = Object.keys(myRes).filter((id) => saved.includes(id))
+      const kmSum = withRes.reduce((a, id) => a + (myRes[id].distance || 0), 0)
+      if (done) mujSummary += ' · ' + done + tr(' doběhnuto') + (withRes.length ? ' · ' + withRes.length + (withRes.length === 1 ? tr(' zapsaný výsledek') : withRes.length <= 4 ? tr(' zapsané výsledky') : tr(' zapsaných výsledků')) + (kmSum ? ', ' + fmtKm(Math.round(kmSum * 10) / 10) + tr(' km v závodech') : '') : '')
       if (next) { const dd = Math.round((new Date(next.from + 'T00:00:00') - today) / 86400000); mujSummary += tr(' · nejbližší ') + (dd === 0 ? 'dnes' : dd === 1 ? tr('zítra') : 'za ' + dd + (dd < 5 ? ' dny' : tr(' dní'))) + ': ' + next.name }
     }
   }
@@ -321,18 +352,18 @@ export default function App() {
 
   const filterPanel = (
           <section aria-label={tr('Filtry')} className="qpanel">
-            {!isRes && (<>
+            {(<>
             <div className="qrow">
               <p className="qlab">{tr('Kdy:')}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
                 <label className="qdate"><span className="sr">{tr('Od data')}</span><input type="date" value={s.dateFrom} onChange={(e) => set({ dateFrom: e.target.value, month: '' })} /></label>
                 <label className="qdate"><span className="sr">{tr('Do data')}</span><input type="date" value={s.dateTo} onChange={(e) => set({ dateTo: e.target.value, month: '' })} /></label>
                 <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginLeft: 6 }}>
-                  {QWHEN.map((w) => { const r = w.range(); const on = s.dateFrom === r[0] && s.dateTo === r[1]; return <button key={w.id} className={on ? 'qlink on' : 'qlink'} aria-pressed={on} onClick={() => set(on ? { dateFrom: '', dateTo: '' } : { dateFrom: r[0], dateTo: r[1], month: '' })}>{w.label}</button> })}
+                  {(isRes ? QWHEN_RES : QWHEN).map((w) => { const r = w.range(); const on = s.dateFrom === r[0] && s.dateTo === r[1]; return <button key={w.id} className={on ? 'qlink on' : 'qlink'} aria-pressed={on} onClick={() => set(on ? { dateFrom: '', dateTo: '' } : { dateFrom: r[0], dateTo: r[1], month: '' })}>{w.label}</button> })}
                 </span>
               </div>
               <div className="wrapchips" style={{ marginTop: 12 }}>
-                {months.map((m) => <button key={m.key} className={m.on ? 'qchip on' : m.cnt ? 'qchip' : 'qchip zero'} aria-pressed={m.on} onClick={() => set({ month: m.on ? '' : m.key, dateFrom: '', dateTo: '' })} style={{ minHeight: 42 }}>{MONFULL[m.mm]}{m.mm === 0 ? ' ' + m.yy : ''}<span className="cnt">{m.cnt}</span></button>)}
+                {months.map((m) => <button key={m.key} className={m.on ? 'qchip on' : m.cnt ? 'qchip' : 'qchip zero'} aria-pressed={m.on} onClick={() => set({ month: m.on ? '' : m.key, dateFrom: '', dateTo: '' })} style={{ minHeight: 42 }}>{MONFULL[m.mm]}{m.mm === 0 && !isRes ? ' ' + m.yy : ''}<span className="cnt">{m.cnt}</span></button>)}
               </div>
             </div>
 
@@ -424,7 +455,10 @@ export default function App() {
 
   const wk = weekend(0)
   const onWk = s.dateFrom === wk[0] && s.dateTo === wk[1]
+  const lwk = weekend(-1)
+  const onLwk = s.dateFrom === lwk[0] && s.dateTo === lwk[1]
   const QUICK = [
+    { l: tr('Minulý víkend'), res: true, on: onLwk, f: () => set(onLwk ? { dateFrom: '', dateTo: '' } : { dateFrom: lwk[0], dateTo: lwk[1], month: '' }) },
     { l: tr('Tento víkend'), on: onWk, f: () => set(onWk ? { dateFrom: '', dateTo: '' } : { dateFrom: wk[0], dateTo: wk[1], month: '' }) },
     { l: tr('Do 50 km'), on: s.radius === 50, f: () => set({ radius: s.radius === 50 ? 0 : 50 }) },
     { l: tr('5 km'), on: s.distC === 5, f: () => pickCenter(5) },
@@ -436,7 +470,7 @@ export default function App() {
   ]
   const fCount = active.filter((a) => !a.label.startsWith('„')).length
   const openLoc = () => { setSheet(true); setTimeout(() => { const el = document.getElementById('loc'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); el.select() } }, 80) }
-  const goView = (v) => { if (routed) go('/'); if (v === 'muj') return showMuj(); setS((p) => ({ ...p, view: v })); window.scrollTo(0, 0) }
+  const goView = (v) => { if (routed) go('/'); if (v === 'muj') return showMuj(); setS((p) => ({ ...p, view: v, ...(((v === 'vysledky') !== (p.view === 'vysledky')) ? { month: '', dateFrom: '', dateTo: '', limit: PAGE } : {}) })); window.scrollTo(0, 0) }
 
   return (
     <div className={mob ? 'mroot' : ''} style={{ fontFamily: 'Inter, sans-serif', color: '#15171A', background: '#F5F4EF', minHeight: '100vh' }}>
@@ -468,8 +502,8 @@ export default function App() {
             <span style={{ fontSize: 13, color: '#B8BCC2' }}>{tr('kalendář běžeckých závodů')}</span>
           </div>
           <nav aria-label={tr('Hlavní')} style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 14, flexWrap: 'wrap' }}>
-            <a href="/" onClick={(e) => { e.preventDefault(); go('/'); setS((p) => ({ ...p, view: 'seznam' })) }} style={{ color: '#FFFFFF', textDecoration: 'none', fontWeight: 600 }}>{tr('Závody')}</a>
-            <a href="/o-projektu/" onClick={(e) => { e.preventDefault(); go('/o-projektu/') }} style={{ color: '#B8BCC2', textDecoration: 'none' }}>{tr('Zdroje dat')}</a>
+            <a href="/" onClick={(e) => { e.preventDefault(); goView('seznam') }} style={{ color: !routed && !isRes && !isMuj ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && !isRes && !isMuj ? 700 : 500 }}>{tr('Kalendář')}</a>
+            <a href="/" onClick={(e) => { e.preventDefault(); goView('vysledky') }} style={{ color: !routed && isRes ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && isRes ? 700 : 500 }}>{tr('Výsledky')}</a>
             <span style={{ display: 'inline-flex', border: '1px solid #3A3E45', borderRadius: 8, overflow: 'hidden' }}>
               <button aria-pressed={getLang() === 'cs'} style={segBtn(getLang() === 'cs')} onClick={() => switchLang('cs')}>CZ</button>
               <button aria-pressed={getLang() === 'en'} style={segBtn(getLang() === 'en')} onClick={() => switchLang('en')} title="English">EN</button>
@@ -518,7 +552,7 @@ export default function App() {
                 </button>
               </div>
               <div className="mquick" role="group" aria-label={tr('Rychlý výběr')}>
-                {QUICK.filter((q) => !(isRes && q.l === tr('Tento víkend'))).map((q) => <button key={q.l} className={q.on ? 'qc on' : 'qc'} aria-pressed={q.on} onClick={q.f}>{q.l}</button>)}
+                {QUICK.filter((q) => (isRes ? !(q.l === tr('Tento víkend')) : !q.res)).map((q) => <button key={q.l} className={q.on ? 'qc on' : 'qc'} aria-pressed={q.on} onClick={q.f}>{q.l}</button>)}
               </div>
             </div>
           )}
@@ -547,8 +581,8 @@ export default function App() {
                 </select>
               </>}
               {!mob && <span style={{ display: 'inline-flex', background: '#ECEAE3', borderRadius: 10, padding: 3 }}>
-                <button className={s.view === 'seznam' ? 'seg on' : 'seg'} aria-pressed={s.view === 'seznam'} onClick={() => setS((p) => ({ ...p, view: 'seznam' }))}>{tr('Seznam')}</button>
-                <button className={isRes ? 'seg on' : 'seg'} aria-pressed={isRes} onClick={() => setS((p) => ({ ...p, view: 'vysledky', limit: PAGE }))}>{tr('Výsledky')}</button>
+                <button className={s.view === 'seznam' ? 'seg on' : 'seg'} aria-pressed={s.view === 'seznam'} onClick={() => goView('seznam')}>{tr('Seznam')}</button>
+                <button className={isRes ? 'seg on' : 'seg'} aria-pressed={isRes} onClick={() => goView('vysledky')}>{tr('Výsledky')}</button>
                 <button className={s.view === 'mapa' ? 'seg on' : 'seg'} aria-pressed={s.view === 'mapa'} onClick={() => setS((p) => ({ ...p, view: 'mapa' }))}>{tr('Mapa')}</button>
                 <button className={isMuj ? 'seg on' : 'seg'} aria-pressed={isMuj} onClick={showMuj}>{tr('♥ Můj kalendář')}</button>
               </span>}
@@ -608,12 +642,15 @@ export default function App() {
 
           {(s.view === 'seznam' || isRes || isMuj) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {shown.map((r, i) => {
+              {(isMuj ? [...shown.filter((r) => !isPast(r)), ...shown.filter(isPast).reverse()] : shown).map((r, i, arr) => {
                 const wl = isRes ? weekLabel(r.from) : null
-                const head = isRes && (i === 0 || weekLabel(shown[i - 1].from).key !== wl.key)
+                const head = isRes && (i === 0 || weekLabel(arr[i - 1].from).key !== wl.key)
+                const mHead = isMuj && (i === 0 || isPast(arr[i - 1]) !== isPast(r))
                 return <div key={r.id} style={{ display: 'contents' }}>
                   {head && <h2 className="wkhead">{wl.label}<span>{res.filter((x) => weekLabel(x.from).key === wl.key).length}</span></h2>}
+                  {mHead && <h2 className="wkhead">{isPast(r) ? tr('Moje výsledky') : tr('Nadcházející závody')}<span>{res.filter((x) => isPast(x) === isPast(r)).length}</span></h2>}
                   <RaceCard r={r} km={kmOf(r)} loc={home.name} saved={!!user && saved.includes(r.id)} onSave={() => toggleSave(r.id)} mob={mob} {...cardProps(r)} />
+                  {isMuj && isPast(r) && <MyResult key={'res-' + r.id + (myRes[r.id] ? '1' : '0')} r={r} value={myRes[r.id]} onSave={(v) => putResult(r.id, v)} />}
                 </div>
               })}
               {!isMuj && n > s.limit && <button className="ghost" onClick={() => setS((p) => ({ ...p, limit: p.limit + PAGE }))} style={{ alignSelf: 'center', minHeight: 44, padding: '0 22px' }}>Zobrazit další ({n - s.limit})</button>}
@@ -641,7 +678,7 @@ export default function App() {
 
       {mob && (
         <nav className="mnav" aria-label={tr('Zobrazení')}>
-          <button className={s.view === 'seznam' ? 'on' : ''} onClick={() => goView('seznam')}><Icon size={20} d={<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />} />{tr('Závody')}</button>
+          <button className={s.view === 'seznam' ? 'on' : ''} onClick={() => goView('seznam')}><Icon size={20} d={<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />} />{tr('Kalendář')}</button>
           <button className={isRes ? 'on' : ''} onClick={() => goView('vysledky')}><Icon size={20} d={<><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" /></>} />{tr('Výsledky')}</button>
           <button className={s.view === 'mapa' ? 'on' : ''} onClick={() => goView('mapa')}><Icon size={20} d={<><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></>} />{tr('Mapa')}</button>
           <button className={isMuj ? 'on' : ''} onClick={() => goView('muj')}><Icon size={20} d={<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />} />{tr('Můj kalendář')}{user && saved.length ? ' (' + saved.length + ')' : ''}</button>
@@ -671,11 +708,16 @@ export default function App() {
           <div role="dialog" aria-modal="true" aria-labelledby="authTitle" style={{ background: '#FFFFFF', borderRadius: 16, maxWidth: 420, width: '100%', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '92vh', overflow: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <div>
-                <h2 id="authTitle" style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24 }}>{isReg ? tr('Vytvořit účet') : tr('Přihlásit se')}</h2>
-                <p style={{ margin: '6px 0 0', fontSize: 14, color: '#4A4F56', lineHeight: 1.5 }}>{auth.pending ? tr('Pro uložení závodu do tvého kalendáře se přihlas nebo si založ účet.') : isReg ? tr('Ukládej si závody do vlastního kalendáře.') : tr('Vítej zpátky. Tvůj kalendář závodů na tebe čeká.')}</p>
+                <h2 id="authTitle" style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24 }}>{auth.mode === 'newpass' ? tr('Nastav si nové heslo') : isReg ? tr('Vytvořit účet') : tr('Přihlásit se')}</h2>
+                <p style={{ margin: '6px 0 0', fontSize: 14, color: '#4A4F56', lineHeight: 1.5 }}>{auth.mode === 'newpass' ? tr('Přihlásili jsme tě přes odkaz z e-mailu. Teď si zvol nové heslo, ať se příště přihlásíš normálně.') : auth.pending ? tr('Pro uložení závodu do tvého kalendáře se přihlas nebo si založ účet.') : isReg ? tr('Ukládej si závody do vlastního kalendáře.') : tr('Vítej zpátky. Tvůj kalendář závodů na tebe čeká.')}</p>
               </div>
               <button className="xbtn" onClick={closeAuth} aria-label={tr('Zavřít')}><Icon size={16} w={2.4} d={<path d="M6 6l12 12M18 6L6 18" />} /></button>
             </div>
+            {auth.mode === 'newpass' ? (<>
+              <div className="fld"><label htmlFor="fnew">{tr('Nové heslo')}</label><input id="fnew" type="password" value={auth.pass} onChange={(e) => setAuth((a) => ({ ...a, pass: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doNewPass() }} placeholder={tr('alespoň 8 znaků')} autoComplete="new-password" autoFocus style={{ font: '500 15px Inter, sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 12px' }} /></div>
+              {auth.error && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{auth.error}</p>}
+              <button className="btn" disabled={auth.busy} onClick={doNewPass} style={{ width: '100%', minHeight: 46, fontSize: 15 }}>{auth.busy ? tr('Ukládám…') : tr('Uložit nové heslo')}</button>
+            </>) : (<>
             {GOOGLE && <button className="gbtn" onClick={doGoogle}><Icon size={18} d={<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>} />{tr('Pokračovat přes Google')}</button>}
             {GOOGLE && <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#5A5F66', fontSize: 13 }}><span style={{ flex: 1, height: 1, background: '#E2E0D8' }} />{tr('nebo e-mailem')}<span style={{ flex: 1, height: 1, background: '#E2E0D8' }} /></div>}
             {isReg && <div className="fld"><label htmlFor="fname">{tr('Jméno')}</label><input id="fname" type="text" value={auth.name} onChange={(e) => setAuth((a) => ({ ...a, name: e.target.value }))} placeholder={tr('Jak ti máme říkat')} autoComplete="name" /></div>}
@@ -687,6 +729,7 @@ export default function App() {
             {!isReg && <button className="linkbtn" onClick={doReset} style={{ alignSelf: 'center', fontWeight: 500, fontSize: 13 }}>{tr('Zapomenuté heslo? Pošleme odkaz na e-mail')}</button>}
             <p style={{ margin: 0, fontSize: 14, textAlign: 'center', color: '#4A4F56' }}>{isReg ? tr('Už máš účet?') : tr('Ještě nemáš účet?')} <button className="linkbtn" onClick={() => setAuth((a) => ({ ...a, mode: isReg ? 'login' : 'register', error: '', info: '' }))}>{isReg ? tr('Přihlas se') : 'Zaregistruj se'}</button></p>
             {DEMO && <p style={{ margin: 0, fontSize: 12, color: '#5A5F66', lineHeight: 1.5, borderTop: '1px solid #EEECE5', paddingTop: 12 }}>{tr('Testovací verze: přihlášení zatím běží jen v tomto prohlížeči, nic se neodesílá.')}</p>}
+            </>)}
           </div>
         </div>
       )}
@@ -769,7 +812,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
               <button onClick={() => downloadIcs([r], r.id + '.ics', r.name)}>Apple / Outlook</button>
             </div>
             <div className="mlinks"><button onClick={onShare}>{tr('Sdílet')}</button><button onClick={onReport}>{tr('Nahlásit chybu')}</button></div>
-            <p style={{ margin: 0, fontSize: 12, color: '#5A5F66' }}>{tr('Zdroj: ')}{r.src.map((x, i) => <span key={x[1]}>{i ? ', ' : ''}<a href={x[1]} target="_blank" rel="noopener" style={{ color: '#5A5F66' }}>{x[0]}</a></span>)}</p>
+            {initOpen && <p style={{ margin: 0, fontSize: 12, color: '#5A5F66' }}>{tr('Zdroj: ')}{r.src.map((x, i) => <span key={x[1]}>{i ? ', ' : ''}<a href={x[1]} target="_blank" rel="noopener" style={{ color: '#5A5F66' }}>{x[0]}</a></span>)}</p>}
           </div>
         )}
       </article>
@@ -848,8 +891,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
         {!r.webOwn && <span className="srcl" style={{ textAlign: 'right' }}>{tr('web pořadatele zatím nemáme')}</span>}
         <button className={saved ? 'ghost saved' : 'ghost'} aria-pressed={saved} onClick={onSave} style={{ minHeight: 36, fontSize: 13 }}>{saved ? tr('♥ V mém kalendáři') : tr('♡ Uložit závod')}</button>
         <span style={{ display: 'flex', gap: 10 }}><button className="linkbtn" onClick={onShare} style={{ fontSize: 13 }}>{tr('Sdílet')}</button><button className="linkbtn" onClick={onReport} style={{ fontSize: 13, color: '#5A5F66' }}>{tr('Nahlásit chybu')}</button></span>
-        <span className="srcl">{tr('Zdroj termínu:')}</span>
-        {r.src.map((x) => <a key={x[1]} className="srcl" href={x[1]} target="_blank" rel="noopener">{x[0]}</a>)}
+        {initOpen && <span className="srcl">{tr('Zdroj termínu:')} {r.src.map((x, i) => <a key={x[1]} className="srcl" href={x[1]} target="_blank" rel="noopener">{i ? ', ' : ''}{x[0]}</a>)}</span>}
       </div>
     </article>
   )
