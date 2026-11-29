@@ -17,6 +17,7 @@ import Training from './components/Training'
 import Featured, { RECOMMENDED } from './components/Featured'
 import { BlogList, BlogPost } from './components/Blog'
 import { supabase } from './lib/auth'
+import { applyFeed } from './lib/feed'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
 const INITIAL = {
@@ -133,6 +134,7 @@ export default function App() {
   useEffect(() => {
     if (!supabase) return
     supabase.from('user_races').select('*').gte('date_from', RES_FROM).limit(2000).then(({ data }) => { if (data) addRaces(data.map(rowToRace)) })
+    supabase.from('race_feed').select('id,data').gte('data->>from', RES_FROM).limit(5000).then(({ data }) => { if (data && applyFeed(RACES, data)) setVer((v) => v + 1) })
   }, [])
   // ---- adresy (stránka závodu, statické stránky) ----
   const [path, setPath] = useState(() => (typeof location !== 'undefined' ? location.pathname : '/'))

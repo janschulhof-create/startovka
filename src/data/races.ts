@@ -561,7 +561,7 @@ var OWNWEB = {
 };
 RACES.forEach(function(r){var o=OWNWEB[r.id];if(!o)return;r.web=o[0];if(o[1]){r.links=Object.assign({},r.links,{reg:[hostOf(o[1]),o[1]]});}});
 /* Další termínovky: behej.com, SvětBěhu.cz, BezvaBĚH.cz (staženo 17. 11. 2026, bez duplicit) */
-var SRCNAME={bj:'behej.com',sb:'SvětBěhu.cz',bz:'BezvaBĚH.cz'};
+var SRCNAME={bj:'behej.com',sb:'SvětBěhu.cz',bz:'BezvaBĚH.cz',cb:'Český běh (ČAS)',gt:'gotrail.run'};
 var T3 = `2026-11-17||Běh 17. listopadu|Přerov|Olomoucký|11.9|trail|49.459|17.445|http://atletikaskprerov.cz|11:00|bj>https://www.behej.com/zavod/49141 sb>https://www.svetbehu.cz/terminovka/beh-17-listopadu-prerov/ bz>https://www.bezvabeh.cz/zavod/16620-beh-17-listopadu-prerov|Velká cena vytrvalců Olomouckého kraje
 2026-11-17||Krosová 12°|Velešín|Jihočeský|12|trail|48.834|14.463|https://jihoceskybezeckypohar.cz/|10:00|bj>https://www.behej.com/zavod/49366 sb>https://www.svetbehu.cz/terminovka/krosova-12/ bz>https://www.bezvabeh.cz/zavod/16607-krosova-12|G-P vytvrvalců Kamenný Újezd a Velešína
 2026-11-17||Běh kolem koupaliště|Kopřivnice|Moravskoslezský|5|silnice|49.601|18.138|http://www.atletikakoprivnice.cz|11:00|bj>https://www.behej.com/zavod/49738 bz>https://www.bezvabeh.cz/zavod/16618-beh-kolem-koupaliste|Lašská běžecká liga
@@ -621,7 +621,23 @@ var T3 = `2026-11-17||Běh 17. listopadu|Přerov|Olomoucký|11.9|trail|49.459|17
 2027-06-19||Extrém Summer TRAIL Halenkovice|Halenkovice|Zlínský|21.1/13/5|neuvedeno|49.171|17.472|https://profue.cz/behej/?z=26|9:00|bz>https://www.bezvabeh.cz/zavod/16860-extrem-summer-trail-halenkovice|
 2027-09-12||Okolo Muňáku|Hluboká nad Vltavou – Munice|Jihočeský|10/5|neuvedeno|49.052|14.434|https://davidvas.cz/okolo-munaku||bz>https://www.bezvabeh.cz/zavod/16845-okolo-munaku|
 2027-09-12||4Drun – DDsport Dubanská desítka|Vrbátky – Dubany|Olomoucký|10.2/5/4|neuvedeno|49.508|17.200|https://www.4drun.cz/|13:00|bz>https://www.bezvabeh.cz/zavod/16846-4drun-ddsport-dubanska-desitka|
-2027-10-09||PUMA Třeboňský maraton, půlmaraton, desítka a pětka|Třeboň|Jihočeský|42.2/21.1/10/5|neuvedeno|49.004|14.771|https://www.bez.cz/nase-akce/puma-trebonsky-pul-maraton--desitka-a-petka-2027-9-rijna/||bz>https://www.bezvabeh.cz/zavod/16850-puma-trebonsky-maraton-pulmaraton-desitka-a-petka|`;
+2027-10-09||PUMA Třeboňský maraton, půlmaraton, desítka a pětka|Třeboň|Jihočeský|42.2/21.1/10/5|neuvedeno|49.004|14.771|https://www.bez.cz/nase-akce/puma-trebonsky-pul-maraton--desitka-a-petka-2027-9-rijna/||bz>https://www.bezvabeh.cz/zavod/16850-puma-trebonsky-maraton-pulmaraton-desitka-a-petka|
+2026-12-05||Mikulášská Berla|Plzeň – Škoda Land|Plzeňský|6|trail|49.725|13.360|http://www.tjprazdrojplzen.cz/home|10:00|bj>https://www.behej.com/zavod/51547|
+2026-12-06||Čertovský běh na Úhošť|Kadaň|Ústecký|5.6|trail|50.383|13.268|https://holcrovi.cz/zbp/behnauhost.html|10:30|bj>https://www.behej.com/zavod/51571|
+2026-12-12||Běh na Býčí skálu|Brno – Býčí skála|Jihomoravský|30|trail|49.305|16.695|http://zbm.eob.cz/zavody/bycina/||bj>https://www.behej.com/zavod/49067|
+2026-12-12||Maraton „40“ na krku|Rumburk|Ústecký|42.2/21.1/10|silnice|50.952|14.557||9:30|bj>https://www.behej.com/zavod/51459|
+2026-12-19||Předvánoční běh Prokopským údolím|Praha 13 – Prokopské údolí|Praha|6|trail|50.033|14.352|http://www.tskpraha.net||bj>https://www.behej.com/zavod/51255|
+2026-12-24||Štědrodenní běh Jilešovicemi|Jilešovice u Háje ve Slezsku|Moravskoslezský|5|silnice|49.877|18.052||10:30|sb>https://www.svetbehu.cz/terminovka/stedrodenni-beh-jilesovicemi/|
+2026-12-26||Běh okolo Tálíňáku|Tálín|Jihočeský|4.7|smiseny|49.243|14.232|http://www.talin.cz/|13:30|cb>https://ceskybeh.cz/zavody/beh-okolo-talinaku-2026/|
+2026-12-31||Silvestrovská pětka Na Větvi|Hradec Králové – park Na Větvi|Královéhradecký|5|trail|50.181|15.861|https://neflakejse.cz/silvestrovska-petka-na-vetvi/|11:00|gt>https://gotrail.run/cs/akce/silvestrovska-petka-na-vetvi|
+2027-01-01||Novoroční běh okolo Máchova jezera|Doksy|Liberecký|12.5|silnice|50.565|14.655|http://www.atletika-doksy.cz/novorocni-beh/rozpis-novorocni-beh/||bj>https://www.behej.com/zavod/51492|
+2027-01-12||Zimní noční kardioběh|Plzeň|Plzeňský|7|silnice|49.747|13.378|https://www.pro-sport.cz/|18:00|bj>https://www.behej.com/zavod/51537|
+2027-01-23||Zimní Jesenický maraton a půlmaraton|Jesenice u Prahy|Středočeský|42.2/21.1|silnice|49.968|14.514||9:00|bj>https://www.behej.com/zavod/51549|
+2027-02-06||Kubátecký běh|Maleč|Vysočina|4.7|vrch|49.797|15.672||13:00|sb>https://www.svetbehu.cz/terminovka/kubatecky-beh/|Železnohorský pohár
+2027-02-20||Lesní maraton Choceň – Hradec Králové|Choceň|Pardubický|42.2|smiseny|49.997|16.223||10:00|bj>https://www.behej.com/zavod/50658|
+2027-02-20||PanorKROS|Plzeň – Valcha|Plzeňský|10/5|trail|49.705|13.355|https://sk321start.cz/post/show/panorkros-2027|11:00|gt>https://gotrail.run/cs/akce/panorkros|Běžecký pohár Plzeňska
+2027-02-27||Železnohorák|Bezděkov u Chotěboře|Vysočina|5|vrch|49.733|15.652||13:00|sb>https://www.svetbehu.cz/terminovka/zeleznohorak/|Železnohorský pohár
+2027-02-27||HomeRun|Kyšice|Plzeňský|6|trail|49.752|13.487|https://www.pro-sport.cz/|10:00|bj>https://www.behej.com/zavod/51538|`;
 T3.split('\n').forEach(function(line,i){
   var f=line.split('|');var srcs=f[11].split(' ').filter(Boolean).map(function(x){var k=x.split('>');return [k[0],k.slice(1).join('>')];});
   var dists=f[5]?f[5].split('/').map(function(x){return parseFloat(x);}):[];

@@ -13,6 +13,18 @@ globalThis.localStorage = { getItem: () => null, setItem() {} }
 try { Object.defineProperty(globalThis, 'navigator', { value: { language: 'cs' }, configurable: true }) } catch { /* ignore */ }
 globalThis.document = { documentElement: {} }
 const { RACES, SURFLAB, regionLabel } = await import(path.resolve(tmp) + '?t=' + Date.now())
+// živé závody z databáze (noční synchronizace) – stejná logika jako v aplikaci
+const tmpF = path.join('node_modules', '.cache', 'feed.prerender.mjs')
+await build({ entryPoints: ['src/lib/feed.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpF, logLevel: 'silent' })
+const { applyFeed } = await import(path.resolve(tmpF) + '?t=' + Date.now())
+const SB = process.env.VITE_SUPABASE_URL, SBK = process.env.VITE_SUPABASE_ANON_KEY
+if (SB && SBK) {
+  try {
+    const r = await fetch(SB + '/rest/v1/race_feed?select=id,data&limit=5000', { headers: { apikey: SBK, Authorization: 'Bearer ' + SBK } })
+    const rows = r.ok ? await r.json() : []
+    console.log('prerender: race_feed ' + rows.length + ' řádků, změn ' + applyFeed(RACES, rows))
+  } catch (e) { console.log('prerender: race_feed nedostupné – ' + e.message) }
+}
 const tmpB = path.join('node_modules', '.cache', 'blog.prerender.mjs')
 await build({ entryPoints: ['src/data/blog.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpB, logLevel: 'silent' })
 const { POSTS, fmtDate } = await import(path.resolve(tmpB) + '?t=' + Date.now())
@@ -78,5 +90,9 @@ for (const p of posts) {
   urls.push(SITE + u)
 }
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map((u) => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n')
+// místa → souřadnice (pro noční synchronizaci: nové závody ve známých obcích nepotřebují geokódování)
+{ const P = {}; const key = (x) => String(x).split(' – ')[0].split(',')[0].trim().toLowerCase()
+  for (const r of RACES) { if (typeof r.lat !== 'number') continue; const k = key(r.place); if (k && !P[k]) P[k] = [r.lat, r.lon] }
+  fs.writeFileSync(path.join(DIST, 'places.json'), JSON.stringify(P)) }
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + SITE + '/sitemap.xml\n')
 console.log('prerender: ' + n + ' závodů, sitemap ' + urls.length + ' adres')
