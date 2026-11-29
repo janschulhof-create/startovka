@@ -763,10 +763,16 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
   const where = placeFull + ', ' + regionLabel(r.region)
   const past = isPast(r)
   const rl = resultLink(r)
+  // Výsledky: v seznamu vedou na naši stránku závodu, na ní nejdřív na web pořadatele, archiv (ČAS apod.) až jako druhá možnost
+  const own = r.webOwn ? { label: tr('Výsledky na webu závodu'), host: r.web.replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: r.web } : null
+  const resMain = own || rl
+  const resAlt = own && rl && rl.url !== r.web ? rl : null
+  const page = '/zavod/' + r.id + '/'
+  const openPage = (e) => { e.preventDefault(); onOpen && onOpen() }
   const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(r.name) + '&dates=' + gdates + '&ctz=Europe/Prague&location=' + encodeURIComponent(where) + '&details=' + encodeURIComponent((r.web || '') + (lk.reg ? ' · přihláška: ' + lk.reg[1] : ''))
 
   if (mob) {
-    const main = past ? (rl ? [rl.label, rl.url] : [r.webOwn ? tr('Web závodu') : tr('Detail závodu'), r.web]) : lk.reg ? [tr('Přihláška'), lk.reg[1]] : [r.webOwn ? tr('Web závodu') : tr('Detail závodu'), r.web]
+    const main = past ? (!initOpen ? [tr('Výsledky'), page, true] : resMain ? [resMain.label, resMain.url] : [tr('Detail závodu'), r.web]) : lk.reg ? [tr('Přihláška'), lk.reg[1]] : [r.webOwn ? tr('Web závodu') : tr('Detail závodu'), r.web]
     const shortDow = d2 ? DOW[d.getDay()].slice(0, 2) + '–' + DOW[d2.getDay()].slice(0, 2) : DOW[d.getDay()].slice(0, 2)
     return (
       <article className="mcard">
@@ -788,13 +794,14 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
           <button className={saved ? 'mheart on' : 'mheart'} aria-pressed={saved} aria-label={saved ? tr('Odebrat z mého kalendáře') : tr('Uložit do mého kalendáře')} onClick={(e) => { e.stopPropagation(); onSave() }}>{saved ? '♥' : '♡'}</button>
         </div>
         <div className="mact">
-          <a className={lk.reg || (past && rl) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>
-          {past ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{r.webOwn ? 'Web' : 'Detail'}</a> : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
+          {main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
+          {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
           <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tr('Méně') : tr('Více')}</button>
         </div>
         {open && (
           <div className="mmore">
-            {past && rl && <p style={{ margin: 0, fontSize: 13, color: '#4A4F56' }}>Výsledky najdeš na {rl.host}{r.resReady === false ? ' – pořadatel je možná ještě nenahrál, zkus to později' : ''}.</p>}
+            {past && initOpen && resAlt && <p style={{ margin: 0, fontSize: 13, color: '#4A4F56' }}>{tr('Výsledky jsou i v archivu: ')}<a href={resAlt.url} target="_blank" rel="noopener">{resAlt.host}</a></p>}
+            {past && r.resReady === false && <p style={{ margin: 0, fontSize: 13, color: '#4A4F56' }}>{tr('Pořadatel je možná ještě nenahrál výsledky, zkus to později.')}</p>}
             <p style={{ margin: 0 }}><span className={past ? 'tag' : r.status === 'oficialni' || r.plat.length > 1 ? 'tag ok' : 'tag est'}>{past ? tr('Doběhnuto') : r.user ? tr('Přidáno běžcem') : r.status === 'oficialni' ? tr('✓ Oficiální termín') : r.plat.length > 1 ? tr('✓ Ve ') + r.plat.length + tr(' termínovkách') : tr('Z agregátoru – ověř u pořadatele')}</span>{r.series ? <span className="tag" style={{ marginLeft: 6 }}>{r.series}</span> : null}{warn}</p>
             <p style={{ margin: 0 }}>{placeFull}, {regionLabel(r.region)} · {travel}</p>
             <p style={{ margin: 0 }}>{r.start ? tr('Start ') + r.start : tr('Čas startu zatím nezveřejněn')}{r.kids ? tr(' · dětské závody') : ''}{r.fee ? tr(' · startovné ') + r.fee : ''}</p>
@@ -858,7 +865,9 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
           <div className="acts">
             <div className="agrp">
               <span className="alab">{tr('Výsledky')}</span>
-              {rl ? <a className="act hot" href={rl.url} target="_blank" rel="noopener">{rl.label}<small>{rl.host}</small></a> : <span className="none">{tr('Odkaz na výsledky zatím nemáme')}</span>}
+              {!initOpen ? <a className="act hot" href={page} onClick={openPage}>{tr('Výsledky závodu')}<small>{tr('na Rundaru')}</small></a>
+                : resMain ? <><a className="act hot" href={resMain.url} target="_blank" rel="noopener">{resMain.label}<small>{resMain.host}</small></a>{resAlt && <a className="act" href={resAlt.url} target="_blank" rel="noopener">{tr('Archiv výsledků')}<small>{resAlt.host}</small></a>}</>
+                : <span className="none">{tr('Odkaz na výsledky zatím nemáme')}</span>}
               {r.resReady === false && <span className="none">{tr('pořadatel je možná ještě nenahrál')}</span>}
             </div>
           </div>
@@ -890,8 +899,10 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
         </>)}
       </div>
       <div className="cside" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, minWidth: 170 }}>
-        {past && rl ? <a className="btn" href={rl.url} target="_blank" rel="noopener">{tr('Výsledky')}</a> : <a className="btn" href={r.web} target="_blank" rel="noopener">{r.webOwn ? tr('Web závodu') : tr('Detail závodu')}</a>}
-        {past && rl && <a className="srcl" href={r.web} target="_blank" rel="noopener">{r.webOwn ? tr('Web závodu') : tr('Detail závodu')}</a>}
+        {past && !initOpen ? <a className="btn" href={page} onClick={openPage}>{tr('Výsledky')}</a>
+          : past && resMain ? <a className="btn" href={resMain.url} target="_blank" rel="noopener">{tr('Výsledky')}</a>
+          : <a className="btn" href={r.web} target="_blank" rel="noopener">{r.webOwn ? tr('Web závodu') : tr('Detail závodu')}</a>}
+        {past && r.webOwn && !initOpen && <a className="srcl" href={r.web} target="_blank" rel="noopener">{tr('Web závodu')}</a>}
         {!r.webOwn && <span className="srcl" style={{ textAlign: 'right' }}>{tr('web pořadatele zatím nemáme')}</span>}
         <button className={saved ? 'ghost saved' : 'ghost'} aria-pressed={saved} onClick={onSave} style={{ minHeight: 36, fontSize: 13 }}>{saved ? tr('♥ V mém kalendáři') : tr('♡ Uložit závod')}</button>
         <span style={{ display: 'flex', gap: 10 }}><button className="linkbtn" onClick={onShare} style={{ fontSize: 13 }}>{tr('Sdílet')}</button><button className="linkbtn" onClick={onReport} style={{ fontSize: 13, color: '#5A5F66' }}>{tr('Nahlásit chybu')}</button></span>
