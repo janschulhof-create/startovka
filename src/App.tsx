@@ -6,7 +6,7 @@ import {
   regionLabel, terrainOf, hasFlag, fmtKm, hasReg, resultLink,
 } from './data/races'
 import {
-  DEMO, currentUser, onAuthChange, signInGoogle, signUpEmail, signInEmail, resetPassword, signOut,
+  DEMO, currentUser, onAuthChange, signInProvider, signUpEmail, signInEmail, resetPassword, signOut,
   loadSaved, setSaved, setPendingSave, takePendingSave, RECOVERY, updatePassword, loadResults, saveResult,
 } from './lib/auth'
 import { downloadIcs } from './lib/ics'
@@ -62,7 +62,9 @@ function weekLabel(iso) {
   const f = (x) => x.getDate() + '. ' + (x.getMonth() + 1) + '.'
   return { key: isoD(mon), label: (dow >= 5 ? tr('Víkend ') + f(addD(mon, 5)) + '–' + f(sun) : tr('Týden ') + f(mon) + '–' + f(sun)) }
 }
-const GOOGLE = import.meta.env.VITE_AUTH_GOOGLE === '1'
+// Zapnutí poskytovatelé, např. VITE_AUTH_PROVIDERS=google,apple,seznam (bez nastavení jen e-mail)
+const PROVIDERS = String(import.meta.env.VITE_AUTH_PROVIDERS || (import.meta.env.VITE_AUTH_GOOGLE === '1' ? 'google' : '')).split(',').map((x) => x.trim()).filter((x) => ['google', 'apple', 'seznam'].includes(x))
+const PLABEL = { google: 'Google', apple: 'Apple', seznam: 'Seznam' }
 const QWHEN_RES = [
   { id: 'vcera', label: tr('Včera'), range: () => { const y = isoD(addD(today0(), -1)); return [y, y] } },
   { id: 'minuly', label: tr('Minulý víkend'), range: () => weekend(-1) },
@@ -206,10 +208,12 @@ export default function App() {
   const openAuth = (mode, pending = null) => setAuth((a) => ({ ...a, open: true, mode, error: '', info: '', pending }))
   const closeAuth = () => { setPendingSave(null); setAuth((a) => ({ ...a, open: false, pending: null, error: '', info: '' })) }
 
-  async function doGoogle() {
+  async function doProvider(p) {
     setPendingSave(auth.pending)
-    const u = await signInGoogle()
-    if (u) afterLogin(u)
+    setAuth((a) => ({ ...a, busy: true, error: '' }))
+    const r = await signInProvider(p)
+    if (r.user) return afterLogin(r.user)
+    if (r.error) setAuth((a) => ({ ...a, busy: false, error: r.error }))
   }
   async function doEmail() {
     const email = auth.email.trim()
@@ -718,8 +722,8 @@ export default function App() {
               {auth.error && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{auth.error}</p>}
               <button className="btn" disabled={auth.busy} onClick={doNewPass} style={{ width: '100%', minHeight: 46, fontSize: 15 }}>{auth.busy ? tr('Ukládám…') : tr('Uložit nové heslo')}</button>
             </>) : (<>
-            {GOOGLE && <button className="gbtn" onClick={doGoogle}><Icon size={18} d={<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>} />{tr('Pokračovat přes Google')}</button>}
-            {GOOGLE && <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#5A5F66', fontSize: 13 }}><span style={{ flex: 1, height: 1, background: '#E2E0D8' }} />{tr('nebo e-mailem')}<span style={{ flex: 1, height: 1, background: '#E2E0D8' }} /></div>}
+            {PROVIDERS.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{PROVIDERS.map((p) => <button key={p} className={'gbtn pv-' + p} disabled={auth.busy} onClick={() => doProvider(p)}>{tr('Pokračovat přes ') + PLABEL[p]}</button>)}</div>}
+            {PROVIDERS.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#5A5F66', fontSize: 13 }}><span style={{ flex: 1, height: 1, background: '#E2E0D8' }} />{tr('nebo e-mailem')}<span style={{ flex: 1, height: 1, background: '#E2E0D8' }} /></div>}
             {isReg && <div className="fld"><label htmlFor="fname">{tr('Jméno')}</label><input id="fname" type="text" value={auth.name} onChange={(e) => setAuth((a) => ({ ...a, name: e.target.value }))} placeholder={tr('Jak ti máme říkat')} autoComplete="name" /></div>}
             <div className="fld"><label htmlFor="femail">{tr('E-mail')}</label><input id="femail" type="email" value={auth.email} onChange={(e) => setAuth((a) => ({ ...a, email: e.target.value }))} placeholder={tr('jmeno@email.cz')} autoComplete="email" /></div>
             <div className="fld"><label htmlFor="fpass">{tr('Heslo')}</label><input id="fpass" type="password" value={auth.pass} onChange={(e) => setAuth((a) => ({ ...a, pass: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doEmail() }} placeholder={tr('alespoň 8 znaků')} autoComplete={isReg ? 'new-password' : 'current-password'} style={{ font: '500 15px Inter, sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 12px' }} /></div>

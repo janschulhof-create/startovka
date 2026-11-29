@@ -1,6 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-export type AppUser = { id: string; name: string; email: string; method: 'google' | 'email' | 'demo' }
+export type AppUser = { id: string; name: string; email: string; method: 'google' | 'apple' | 'seznam' | 'email' | 'demo' }
+export type Provider = 'google' | 'apple' | 'seznam'
+/** Seznam nemá vestavěného poskytovatele – v Supabase je založený jako vlastní OAuth poskytovatel. */
+const PROVIDER_ID: Record<Provider, string> = { google: 'google', apple: 'apple', seznam: 'custom:seznam' }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -27,8 +30,9 @@ export function takePendingSave(): string | null { const v = ls<string | null>(L
 function toUser(u: { id: string; email?: string | null; user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown> }): AppUser {
   const meta = u.user_metadata || {}
   const email = u.email || ''
-  const name = (meta.full_name as string) || (meta.name as string) || email.split('@')[0]
-  const provider = (u.app_metadata?.provider as string) === 'google' ? 'google' : 'email'
+  const name = (meta.full_name as string) || (meta.name as string) || [meta.firstname, meta.lastname].filter(Boolean).join(' ') || (meta.given_name as string) || email.split('@')[0] || 'Běžec'
+  const p = String(u.app_metadata?.provider || '')
+  const provider = p === 'google' || p === 'apple' ? p : p.includes('seznam') ? 'seznam' : 'email'
   return { id: u.id, name, email, method: provider }
 }
 
@@ -44,13 +48,14 @@ export function onAuthChange(cb: (u: AppUser | null, event?: string) => void): (
   return () => data.subscription.unsubscribe()
 }
 
-export async function signInGoogle(): Promise<AppUser | null> {
+export async function signInProvider(p: Provider): Promise<{ user: AppUser | null; error?: string }> {
   if (!supabase) {
-    const u: AppUser = { id: 'demo-google', name: 'Testovací účet', email: 'test@gmail.com', method: 'demo' }
-    lsSet(LS_USER, u); return u
+    const u: AppUser = { id: 'demo-' + p, name: 'Testovací účet', email: 'test@' + p + '.cz', method: 'demo' }
+    lsSet(LS_USER, u); return { user: u }
   }
-  await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
-  return null // přesměrování na Google
+  const { error } = await supabase.auth.signInWithOAuth({ provider: PROVIDER_ID[p] as never, options: { redirectTo: window.location.origin + window.location.pathname } })
+  if (error) return { user: null, error: /not enabled|unsupported provider|provider.*not found/i.test(error.message) ? 'Tohle přihlášení zatím není zapnuté – zkus e-mail.' : czError(error.message) }
+  return { user: null } // přesměrování k poskytovateli
 }
 
 export async function signUpEmail(name: string, email: string, password: string): Promise<{ user: AppUser | null; info?: string; error?: string }> {
