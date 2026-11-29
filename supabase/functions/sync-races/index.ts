@@ -74,8 +74,9 @@ Deno.serve(async (req) => {
     }
     stats.seen = items.length
     if (items.length < 20) throw new Error('Podezřele málo závodů (' + items.length + ') – nic neměním.')
-    const { data: existing } = await db.from('race_feed').select('id,data').eq('source', 'cb').limit(5000)
+    const { data: existing } = await db.from('race_feed').select('id,data,updated_at').eq('source', 'cb').limit(5000)
     const ex = new Map((existing || []).map((x: any) => [x.id, x.data]))
+    const exU = new Map((existing || []).map((x: any) => [x.id, x.updated_at]))
     const rows: any[] = []
     let tries = 0
     for (const it of items) {
@@ -88,7 +89,7 @@ Deno.serve(async (req) => {
       }
       const changed = !old || ['name', 'from', 'place', 'start', 'surface'].some((k) => old[k] !== it.data[k]) || JSON.stringify(old.tracks) !== JSON.stringify(it.data.tracks) || (!old.lat && it.data.lat)
       if (!old) stats.inserted++; else if (changed) stats.updated++
-      rows.push({ id: it.id, source: 'cb', data: it.data, last_seen: new Date().toISOString(), ...(changed ? { updated_at: new Date().toISOString() } : {}) })
+      rows.push({ id: it.id, source: 'cb', data: it.data, last_seen: new Date().toISOString(), updated_at: changed || !exU.get(it.id) ? new Date().toISOString() : exU.get(it.id) })
     }
     for (let i = 0; i < rows.length; i += 200) {
       const { error } = await db.from('race_feed').upsert(rows.slice(i, i + 200))
