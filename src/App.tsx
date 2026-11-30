@@ -14,7 +14,9 @@ import MapView from './components/MapView'
 import AddRace, { rowToRace } from './components/AddRace'
 import MyResult from './components/MyResult'
 import Training from './components/Training'
-import Featured, { RECOMMENDED } from './components/Featured'
+import Featured, { RECOMMENDED, ForYou, FORYOU } from './components/Featured'
+import Profile from './components/Profile'
+import { recommend } from './lib/recommend'
 import { BlogList, BlogPost } from './components/Blog'
 import { supabase } from './lib/auth'
 import { applyFeed } from './lib/feed'
@@ -340,6 +342,8 @@ export default function App() {
   const regOnlyCount = RACES.filter((r) => match(r, 'reg')).filter(hasReg).length
   const shown = isMuj ? res : res.slice(0, s.limit)
   const hx = ((home.lon - 12.09) / (18.86 - 12.09) * 100).toFixed(1), hy = ((51.06 - home.lat) / (51.06 - 48.55) * 100).toFixed(1)
+  const forYou = useMemo(() => (user && saved.length ? recommend(RACES, saved, home, TODAY) : []), [user, saved, home, ver])
+  FORYOU.clear(); forYou.forEach((r) => FORYOU.add(r.id))
   const initials = user ? user.name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') : ''
 
   let mujSummary = ''
@@ -528,7 +532,7 @@ export default function App() {
               </span>
             ) : (
               <span style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <button className="hbtn" onClick={showMuj}>{tr('♥ Můj kalendář')} ({saved.length})</button>
+                <button className="hbtn" onClick={showMuj}>{tr('Můj profil')} ({saved.length})</button>
                 <span className="avatar" aria-hidden="true">{initials}</span>
                 <span className="uemail" style={{ fontSize: 13, color: '#C9CCD1', maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
                 <button className="hbtn" onClick={doLogout} style={{ minHeight: 34, fontSize: 13 }}>{tr('Odhlásit')}</button>
@@ -571,6 +575,7 @@ export default function App() {
           )}
 
           {s.view === 'seznam' && !isMuj && <Featured races={RACES} today={TODAY} kmOf={kmOf} go={go} mob={mob} />}
+          {s.view === 'seznam' && !isMuj && <ForYou list={forYou.slice(0, 3)} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} />}
 
           {mob ? (
             <div className="mtool">
@@ -599,7 +604,7 @@ export default function App() {
                 <button className={s.view === 'seznam' ? 'seg on' : 'seg'} aria-pressed={s.view === 'seznam'} onClick={() => goView('seznam')}>{tr('Seznam')}</button>
                 <button className={isRes ? 'seg on' : 'seg'} aria-pressed={isRes} onClick={() => goView('vysledky')}>{tr('Výsledky')}</button>
                 <button className={s.view === 'mapa' ? 'seg on' : 'seg'} aria-pressed={s.view === 'mapa'} onClick={() => setS((p) => ({ ...p, view: 'mapa' }))}>{tr('Mapa')}</button>
-                <button className={isMuj ? 'seg on' : 'seg'} aria-pressed={isMuj} onClick={showMuj}>{tr('♥ Můj kalendář')}</button>
+                <button className={isMuj ? 'seg on' : 'seg'} aria-pressed={isMuj} onClick={showMuj}>{tr('Můj profil')}</button>
               </span>}
             </div>
           </div>
@@ -630,23 +635,10 @@ export default function App() {
             </div>
           )}
 
-          {isMuj && (
-            <div style={{ background: '#15171A', color: '#FFFFFF', borderRadius: 14, padding: '18px 20px', display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <span className="avatar" aria-hidden="true" style={{ width: 44, height: 44, fontSize: 15 }}>{initials}</span>
-                <div>
-                  <p style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 700 }}>{tr('Můj kalendář')}</p>
-                  <p style={{ margin: '4px 0 0', fontSize: 14, color: '#C9CCD1' }}>{mujSummary}</p>
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button className="act" disabled={!n} onClick={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))}>{tr('Stáhnout do kalendáře (.ics)')}</button>
-                <button className="act" onClick={() => go('/trenink/')} style={{ background: '#C2410C', borderColor: '#C2410C', color: '#fff' }}>{tr('Můj trénink →')}</button>
-                <button className="act" onClick={() => setS((p) => ({ ...p, view: 'seznam' }))}>{tr('Zpět na všechny závody')}</button>
-              </div>
-              <p style={{ margin: 0, flexBasis: '100%', fontSize: 12.5, color: '#9AA0A8' }}>{tr('Soubor .ics otevřeš v Google, Apple i Outlook kalendáři. Automatický odběr se změnami termínů přidáme v další verzi.')}</p>
-            </div>
-          )}
+          {isMuj && <Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} today={TODAY} go={go} summary={mujSummary}
+            onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} />}
+          {isMuj && <ForYou list={forYou} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} title={tr('Doporučeno do tvého kalendáře')} />}
+          {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',sans-serif" }}>{tr('Můj kalendář')}</h2>}
 
           {isMuj && n === 0 && (
             <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}>
@@ -698,7 +690,7 @@ export default function App() {
           <button className={isRes ? 'on' : ''} onClick={() => goView('vysledky')}><Icon size={20} d={<><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" /></>} />{tr('Výsledky')}</button>
           <button className={s.view === 'mapa' ? 'on' : ''} onClick={() => goView('mapa')}><Icon size={20} d={<><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></>} />{tr('Mapa')}</button>
           <button className={pageKind === 'trenink' ? 'on' : ''} onClick={() => go('/trenink/')}><Icon size={20} d={<path d="M3 12h4l3-8 4 16 3-8h4" />} />{tr('Trénink')}</button>
-          <button className={isMuj ? 'on' : ''} onClick={() => goView('muj')}><Icon size={20} d={<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />} />{tr('Můj kalendář')}{user && saved.length ? ' (' + saved.length + ')' : ''}</button>
+          <button className={isMuj ? 'on' : ''} onClick={() => goView('muj')}><Icon size={20} d={<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>} />{tr('Můj profil')}</button>
         </nav>
       )}
 
@@ -756,7 +748,7 @@ export default function App() {
 
 function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, initOpen = false }) {
   const [open, setOpen] = useState(initOpen)
-  const nameLink = (st) => <><a href={'/zavod/' + r.id + '/'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen && onOpen() }} style={{ color: 'inherit', textDecoration: 'none', ...st }}>{r.name}</a>{RECOMMENDED.has(r.id) && <span className="recb">★ {tr('Doporučujeme')}</span>}</>
+  const nameLink = (st) => <><a href={'/zavod/' + r.id + '/'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen && onOpen() }} style={{ color: 'inherit', textDecoration: 'none', ...st }}>{r.name}</a>{RECOMMENDED.has(r.id) && <span className="recb">★ TOP</span>}{FORYOU.has(r.id) && <span className="recb fyb">👍 {tr('Pro tebe')}</span>}</>
   const warn = r.reported >= 2 ? <span className="tag" style={{ background: '#FDECEC', color: '#912018', marginLeft: 6 }}>{tr('⚠ Nahlášeno jako možná zrušené – ověř u pořadatele')}</span> : null
   const d = new Date(r.from + 'T12:00:00')
   const d2 = r.to ? new Date(r.to + 'T12:00:00') : null

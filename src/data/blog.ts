@@ -89,5 +89,14 @@ export const POSTS = [
 ]
 
 export const postBySlug = (s) => POSTS.find((p) => p.slug === s)
+// články z databáze (automatické publikování) – převede řádek blog_posts na tvar POSTS a přidá/aktualizuje
+export function rowToPost(r) {
+  return { slug: r.slug, title: r.title, date: String(r.date).slice(0, 10), perex: r.perex, html: r.html, tags: r.tags || [], cover: r.cover_slide ? '/social-img/' + r.cover_slide + '/1.jpg' : '/og.png', db: true }
+}
+export function mergePosts(rows) {
+  let n = 0
+  for (const r of rows || []) { const p = rowToPost(r); const i = POSTS.findIndex((x) => x.slug === p.slug); if (i >= 0) POSTS[i] = p; else POSTS.push(p); n++ }
+  return n
+}
 export const MONTHS = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince']
 export const fmtDate = (iso) => { const d = new Date(iso + 'T12:00:00'); return d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() }

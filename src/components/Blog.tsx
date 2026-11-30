@@ -1,8 +1,21 @@
 // @ts-nocheck
 // Blog: seznam článků (/blog/) a detail článku (/blog/:slug/)
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/auth'
 import { tr } from '../lib/i18n'
-import { POSTS, postBySlug, fmtDate } from '../data/blog'
+import { POSTS, postBySlug, fmtDate, mergePosts } from '../data/blog'
+
+let loaded = null, ready = false
+function useDbPosts() {
+  const [, setV] = useState(0)
+  useEffect(() => {
+    if (!supabase) return
+    if (!loaded) loaded = supabase.from('blog_posts').select('*').eq('status', 'published').order('date', { ascending: false }).limit(200).then(({ data }) => { mergePosts(data); ready = true }, () => { ready = true })
+    let on = true
+    loaded.then(() => on && setV((v) => v + 1))
+    return () => { on = false }
+  }, [])
+}
 
 const SITE = 'https://www.rundar.run'
 async function share(p) {
@@ -27,6 +40,7 @@ function Card({ p, go, big }) {
 }
 
 export function BlogList({ go }) {
+  useDbPosts()
   useEffect(() => { document.title = tr('Blog – tipy na běžecké závody | Rundar') }, [])
   const list = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
   return (
@@ -40,9 +54,10 @@ export function BlogList({ go }) {
 }
 
 export function BlogPost({ slug, go }) {
+  useDbPosts()
   const p = postBySlug(slug)
   useEffect(() => { if (p) document.title = p.title + ' | Rundar' }, [p])
-  if (!p) return <div className="blog"><p>{tr('Článek jsme nenašli.')}</p><button className="btn" onClick={() => go('/blog/')}>{tr('Všechny články')}</button></div>
+  if (!p) return <div className="blog"><p>{tr(ready || !supabase ? 'Článek jsme nenašli.' : 'Načítám…')}</p><button className="btn" onClick={() => go('/blog/')}>{tr('Všechny články')}</button></div>
   // interní odkazy v textu článku bez reloadu
   const onClick = (e) => {
     const a = e.target.closest && e.target.closest('a')

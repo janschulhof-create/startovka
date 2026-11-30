@@ -27,7 +27,13 @@ if (SB && SBK) {
 }
 const tmpB = path.join('node_modules', '.cache', 'blog.prerender.mjs')
 await build({ entryPoints: ['src/data/blog.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpB, logLevel: 'silent' })
-const { POSTS, fmtDate } = await import(path.resolve(tmpB) + '?t=' + Date.now())
+const { POSTS, fmtDate, mergePosts } = await import(path.resolve(tmpB) + '?t=' + Date.now())
+if (SB && SBK) {
+  try {
+    const r = await fetch(SB + '/rest/v1/blog_posts?select=*&status=eq.published&limit=500', { headers: { apikey: SBK, Authorization: 'Bearer ' + SBK } })
+    console.log('prerender: blog_posts ' + mergePosts(r.ok ? await r.json() : []))
+  } catch (e) { console.log('prerender: blog_posts nedostupné – ' + e.message) }
+}
 
 const tpl = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

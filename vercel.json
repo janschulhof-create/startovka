@@ -1,7 +1,8 @@
 {
   "trailingSlash": true,
   "rewrites": [
-    { "source": "/((?!api/|assets/|_vercel/).*)", "destination": "/index.html" }
+    { "source": "/social-img/:id/:i.jpg", "destination": "/api/slide?id=:id&i=:i" },
+    { "source": "/((?!api/|assets/|_vercel/|social-img/).*)", "destination": "/index.html" }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }

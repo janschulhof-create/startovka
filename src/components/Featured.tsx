@@ -10,7 +10,7 @@ export const FEATURED = [
   { id: 'cb-silvestrovsky-beh-okolo-3-prehrad-2026', name: 'Silvestrovský běh okolo 3 přehrad', place: 'Jablonec nad Nisou', hook: 'Silvestrovská pětka kolem jabloneckých přehrad', img: '/featured/silvestr-3-prehrady.jpg', pos: '50% 45%' },
 ]
 
-// Odznak „Doporučujeme“ v seznamu: horní trojice + ruční výběr zajímavých závodů (pestrý mix termínů, krajů a typů)
+// Odznak „TOP“ v seznamu: horní trojice + ruční výběr zajímavých závodů (pestrý mix termínů, krajů a typů)
 export const RECOMMENDED = new Set([...FEATURED.map((f) => f.id),
   // 4.–5. 12.
   't3-prazska-stovka-praha-kraj-hlavni-mesto-praha-2026-12-04', 'rl-mikulassky-vodacky-pulmaraton-hradec-kralove', 'rl-maraton-praha-dobris',
@@ -37,8 +37,8 @@ export default function Featured({ races, today, kmOf, go, mob }) {
   return (
     <section aria-labelledby="feat-h" className="feat">
       <div className="feat-head">
-        <h2 id="feat-h">{tr('Doporučujeme')}</h2>
-        <span>{tr('Vybrané závody, které stojí za to')}</span>
+        <h2 id="feat-h">{tr('TOP závody')}</h2>
+        <span>{tr('Vybrané akce, které stojí za to')}</span>
       </div>
       <div className={mob ? 'feat-row mscroll' : 'feat-row'}>
         {list.map(({ f, r }) => {
@@ -48,7 +48,7 @@ export default function Featured({ races, today, kmOf, go, mob }) {
             <article key={r.id} className="feat-card">
               <a href={href} onClick={(e) => { e.preventDefault(); go(href) }} className="feat-link">
                 <div className="feat-img" style={{ backgroundImage: `url("${f.img}")`, backgroundPosition: f.pos }}>
-                  <span className="feat-badge">★ {tr('Doporučujeme')}</span>
+                  <span className="feat-badge">★ TOP</span>
                   <span className="feat-date">{when(r)}</span>
                 </div>
                 <div className="feat-body">
@@ -59,6 +59,38 @@ export default function Featured({ races, today, kmOf, go, mob }) {
                 </div>
               </a>
               {f.credit && <a className="feat-credit" href={f.src} target="_blank" rel="noopener">{tr('Foto')}: {f.credit}{f.lic ? ', ' + f.lic : ''}</a>}
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+// „Doporučeno pro tebe“ – osobní výběr (viz lib/recommend.ts); jiná barva a štítek než TOP
+export const FORYOU = new Set()
+export function ForYou({ list, kmOf, go, onSave, mob, title }) {
+  if (!list || !list.length) return null
+  return (
+    <section aria-labelledby="fy-h" className="fy">
+      <div className="feat-head">
+        <h2 id="fy-h">{title || tr('Doporučeno pro tebe')}</h2>
+        <span>{tr('Podobné závody, jako máš v kalendáři – typ, délka i oblast')}</span>
+      </div>
+      <div className={mob ? 'fy-row mscroll' : 'fy-row'}>
+        {list.map((r) => {
+          const href = '/zavod/' + r.id + '/'
+          const km = kmOf(r)
+          return (
+            <article key={r.id} className="fy-card">
+              <span className="fy-badge">👍 {tr('Pro tebe')}</span>
+              <a href={href} onClick={(e) => { e.preventDefault(); go(href) }} className="fy-link">
+                <p className="fy-date">{when(r)}</p>
+                <h3>{r.name}</h3>
+                <p className="feat-place">📍 {r.place.split(' – ')[0]}{km != null ? ' · ' + Math.round(km) + ' km' : ''}</p>
+                <div className="feat-trk">{r.tracks.slice(0, 3).map((t, i) => <span key={i} className="trk"><b>{fmtKm(t[0])} km</b></span>)}</div>
+              </a>
+              <button className="fy-add" onClick={() => onSave(r.id)}>+ {tr('Do kalendáře')}</button>
             </article>
           )
         })}
