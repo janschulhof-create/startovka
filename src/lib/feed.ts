@@ -20,7 +20,7 @@ export function feedToRace(id, d) {
     surface: d.surface || 'neuvedeno', tracks: (d.tracks || []).map((k) => [k, null]), tracksYear: +String(d.from).slice(0, 4), start: d.start || null,
     kids: false, flags: [], status: 'oficialni', plat: ['cb'], links: { reg: null, start: null, res: null },
     src: [['Český běh – termínovka ČAS', d.detail]], web: d.detail, webOwn: false, venue: '', fee: '',
-    note: 'Převzato z oficiální termínovky ČAS – před startem ověř u pořadatele.', feed: true,
+    note: 'Převzato z oficiální termínovky ČAS – před startem ověř u pořadatele.', feed: true, organizer: d.organizer || '',
   }
 }
 
@@ -36,6 +36,7 @@ export function applyFeed(races, rows) {
       if (old.from !== d.from) { old.from = d.from; old.to = null; old.note = 'Termín aktualizován podle termínovky ČAS.'; n++ }
       if (d.start && old.start !== d.start) { old.start = d.start; n++ }
       if (!old.tracks.length && d.tracks && d.tracks.length) { old.tracks = d.tracks.map((k) => [k, null]); n++ }
+      if (d.organizer && !old.organizer) old.organizer = d.organizer
       continue
     }
     if (typeof d.lat !== 'number' || typeof d.lon !== 'number') continue // bez souřadnic zatím nezobrazujeme
