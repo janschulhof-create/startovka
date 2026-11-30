@@ -41,13 +41,14 @@ export default function Featured({ races, today, kmOf, go, mob }) {
         <span>{tr('Vybrané akce, které stojí za to')}</span>
       </div>
       <div className={mob ? 'feat-row mscroll' : 'feat-row'}>
-        {list.map(({ f, r }) => {
+        {list.map(({ f, r }, i) => {
           const href = '/zavod/' + r.id + '/'
           const km = kmOf(r)
           return (
             <article key={r.id} className="feat-card">
               <a href={href} onClick={(e) => { e.preventDefault(); go(href) }} className="feat-link">
-                <div className="feat-img" style={{ backgroundImage: `url("${f.img}")`, backgroundPosition: f.pos }}>
+                <div className="feat-img">
+                  <img className="feat-pic" src={f.img.replace('.jpg', '-800.webp')} srcSet={f.img.replace('.jpg', '-480.webp') + ' 480w, ' + f.img.replace('.jpg', '-800.webp') + ' 800w'} sizes="(max-width: 700px) 85vw, 400px" width="800" height="450" alt="" decoding="async" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'low'} />
                   <span className="feat-badge">★ TOP</span>
                   <span className="feat-date">{when(r)}</span>
                 </div>

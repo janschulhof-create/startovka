@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
 import { tr, getLang, setLangGlobal } from './lib/i18n'
 import {
   RACES, HOME, MON, DOW, DISTS, SURFS, SURFLAB, TERR, FLAGS, SERIES, PLATS, STATUS, RADII, KRAJE, KMP, TERRLAB, PAGE,
@@ -10,15 +10,17 @@ import {
   loadSaved, setSaved, loadSavedDist, setSavedDist, setPendingSave, takePendingSave, RECOVERY, updatePassword, loadResults, saveResult,
 } from './lib/auth'
 import { downloadIcs } from './lib/ics'
-import MapView from './components/MapView'
-import AddRace, { rowToRace } from './components/AddRace'
+const MapView = lazy(() => import('./components/MapView'))
+import { rowToRace } from './lib/rowToRace'
+const AddRace = lazy(() => import('./components/AddRace'))
 import MyResult from './components/MyResult'
-import Training from './components/Training'
+const Training = lazy(() => import('./components/Training'))
 import Featured, { RECOMMENDED, ForYou, FORYOU } from './components/Featured'
-import Profile from './components/Profile'
+const Profile = lazy(() => import('./components/Profile'))
 import TrackPick from './components/TrackPick'
 import { recommend } from './lib/recommend'
-import { BlogList, BlogPost } from './components/Blog'
+const BlogList = lazy(() => import('./components/Blog').then((m) => ({ default: m.BlogList })))
+const BlogPost = lazy(() => import('./components/Blog').then((m) => ({ default: m.BlogPost })))
 import { supabase } from './lib/auth'
 import { applyFeed } from './lib/feed'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
@@ -212,7 +214,7 @@ export default function App() {
     currentUser().then((u) => { if (u) afterLogin(u) })
     return onAuthChange((u, ev) => {
       if (ev === 'PASSWORD_RECOVERY') { if (u) { setUser(u); loadSaved(u).then(setSavedState); loadResults(u).then(setMyRes) } setAuth((a) => ({ ...a, open: true, mode: 'newpass', pass: '', error: '', info: '' })); return }
-      if (u) afterLogin(u); else { setUser(null); setSavedState([]); setMyRes({}) }
+      if (u) afterLogin(u); else { setUser(null); setSavedState([]); setMyRes({}); dropFy() }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -252,7 +254,7 @@ export default function App() {
     const msg = await resetPassword(email)
     setAuth((a) => ({ ...a, info: msg, error: '' }))
   }
-  async function doLogout() { await signOut(); setUser(null); setSavedState([]); if (s.view === 'muj') setS((p) => ({ ...p, view: 'seznam' })) }
+  async function doLogout() { await signOut(); setUser(null); setSavedState([]); dropFy(); if (s.view === 'muj') setS((p) => ({ ...p, view: 'seznam' })) }
 
   async function toggleSave(id) {
     if (!user) return openAuth('register', id)
@@ -346,7 +348,12 @@ export default function App() {
   const regOnlyCount = RACES.filter((r) => match(r, 'reg')).filter(hasReg).length
   const shown = isMuj ? res : res.slice(0, s.limit)
   const hx = ((home.lon - 12.09) / (18.86 - 12.09) * 100).toFixed(1), hy = ((51.06 - home.lat) / (51.06 - 48.55) * 100).toFixed(1)
-  const forYou = useMemo(() => (user && saved.length ? recommend(RACES, saved, home, TODAY) : []), [user, saved, home, ver])
+  const forYouLive = useMemo(() => (user && saved.length ? recommend(RACES, saved, home, TODAY) : []), [user, saved, home, ver])
+  // poslední doporučení si pamatujeme, aby se sekce při načtení účtu nevkládala dodatečně (posun stránky)
+  const [fyCache, setFyCache] = useState(() => { try { return JSON.parse(localStorage.getItem('rundar.fy') || '[]') } catch { return [] } })
+  useEffect(() => { if (forYouLive.length) { const ids = forYouLive.map((r) => r.id); setFyCache(ids); try { localStorage.setItem('rundar.fy', JSON.stringify(ids)) } catch { /* ignore */ } } }, [forYouLive])
+  const forYou = useMemo(() => (forYouLive.length || !fyCache.length ? forYouLive : fyCache.map((id) => RACES.find((r) => r.id === id)).filter((r) => r && (r.to || r.from) >= TODAY)), [forYouLive, fyCache, ver])
+  const dropFy = () => { setFyCache([]); try { localStorage.removeItem('rundar.fy') } catch { /* ignore */ } }
   FORYOU.clear(); forYou.forEach((r) => FORYOU.add(r.id))
   const initials = user ? user.name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') : ''
 
@@ -365,7 +372,7 @@ export default function App() {
   }
 
   const isReg = auth.mode === 'register'
-  const segBtn = (on) => ({ minHeight: 32, padding: '0 10px', border: 0, font: '600 13px Inter, sans-serif', cursor: 'pointer', background: on ? '#FFFFFF' : 'transparent', color: on ? '#15171A' : '#B8BCC2' })
+  const segBtn = (on) => ({ minHeight: 32, padding: '0 10px', border: 0, font: '600 13px Inter,InterFB,sans-serif', cursor: 'pointer', background: on ? '#FFFFFF' : 'transparent', color: on ? '#15171A' : '#B8BCC2' })
   const reset = () => setS({ ...INITIAL, view: s.view, sort: s.sort })
 
   const filterPanel = (
@@ -491,7 +498,7 @@ export default function App() {
   const goView = (v) => { if (routed) go('/'); if (v === 'muj') return showMuj(); setS((p) => ({ ...p, view: v, ...(((v === 'vysledky') !== (p.view === 'vysledky')) ? { month: '', dateFrom: '', dateTo: '', limit: PAGE } : {}) })); window.scrollTo(0, 0) }
 
   return (
-    <div className={mob ? 'mroot' : ''} style={{ fontFamily: 'Inter, sans-serif', color: '#15171A', background: '#F5F4EF', minHeight: '100vh' }}>
+    <div className={mob ? 'mroot' : ''} style={{ fontFamily: 'Inter,InterFB,sans-serif', color: '#15171A', background: '#F5F4EF', minHeight: '100vh' }}>
       {DEMO && (
         <div role="status" style={{ background: '#FCE9DD', color: '#7C2D12', fontSize: 13, padding: '8px 16px', textAlign: 'center' }}>
           {mob ? tr('Testovací verze – účty jen v tomto prohlížeči') : tr('Testovací verze · účty a uložené závody se zatím ukládají jen v tomto prohlížeči')}
@@ -503,7 +510,7 @@ export default function App() {
           <div style={{ width: 30, height: 30, borderRadius: 8, background: '#C2410C', display: 'grid', placeItems: 'center', color: '#fff' }}>
             <Icon size={17} w={2.2} d={<><path d="M21 12a9 9 0 1 1-9-9" /><path d="M16.5 12a4.5 4.5 0 1 1-4.5-4.5" /><path d="M12 12l6.4-6.4" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="18.6" cy="5.4" r="1.6" fill="currentColor" stroke="none" /></>} />
           </div>
-          <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 19 }}>Rundar</span>
+          <span style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontWeight: 700, fontSize: 19 }}>Rundar</span>
         </div>
         <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><button className="hbtn" onClick={() => switchLang(getLang() === 'cs' ? 'en' : 'cs')} style={{ minHeight: 36, padding: '0 8px', fontSize: 12 }} aria-label="Language">{getLang() === 'cs' ? 'EN' : 'CZ'}</button><button className="hbtn" onClick={() => setAddOpen(true)} style={{ minHeight: 36, padding: '0 10px', borderColor: '#C2410C', color: '#FDBA8C' }} aria-label={tr('Přidat závod')}>+ {getLang() === 'en' ? 'Race' : 'Závod'}</button>
         {!user ? <button className="hbtn" onClick={() => openAuth('login')} style={{ minHeight: 36 }}>{tr('Přihlásit')}</button>
@@ -516,7 +523,7 @@ export default function App() {
             <div style={{ width: 36, height: 36, borderRadius: 9, background: '#C2410C', display: 'grid', placeItems: 'center', color: '#fff' }}>
               <Icon size={20} w={2.2} d={<><path d="M21 12a9 9 0 1 1-9-9" /><path d="M16.5 12a4.5 4.5 0 1 1-4.5-4.5" /><path d="M12 12l6.4-6.4" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="18.6" cy="5.4" r="1.6" fill="currentColor" stroke="none" /></>} />
             </div>
-            <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 22 }}>Rundar</span>
+            <span style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontWeight: 700, fontSize: 22 }}>Rundar</span>
             <span style={{ fontSize: 13, color: '#B8BCC2' }}>{tr('kalendář běžeckých závodů')}</span>
           </div>
           <nav aria-label={tr('Hlavní')} style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 14, flexWrap: 'wrap' }}>
@@ -548,7 +555,7 @@ export default function App() {
 
       <section style={{ background: '#15171A', color: '#FFFFFF', padding: '8px 0 30px' }}>
         <div style={{ maxWidth: 1360, margin: '0 auto', padding: '0 24px' }}>
-          <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(30px, 4.4vw, 50px)', lineHeight: 1.05, margin: '10px 0 8px', letterSpacing: '-0.02em' }}>{tr(QUOTE[0])}</h1>
+          <h1 style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 'clamp(30px, 4.4vw, 50px)', lineHeight: 1.05, margin: '10px 0 8px', letterSpacing: '-0.02em' }}>{tr(QUOTE[0])}</h1>
           <p style={{ margin: 0, color: '#C9CCD1', fontSize: 17, maxWidth: '62ch' }}>{tr(QUOTE[1])}</p>
         </div>
       </section>
@@ -558,11 +565,11 @@ export default function App() {
         {!isMuj && !mob && !routed && filterPanel}
 
         <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: mob ? 12 : 18 }}>
-          {routed ? (blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} myDist={myDist} onDist={putDist} />
+          {routed ? (<Suspense fallback={<div style={{ minHeight: '60vh' }} />}>{blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} myDist={myDist} onDist={putDist} />
             : pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
             : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} /></RaceDetail>
             : <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}><p style={{ margin: '0 0 14px', fontSize: 17 }}>{ver ? tr('Tenhle závod jsme nenašli – možná byl smazán.') : tr('Načítám…')}</p><button className="btn" onClick={() => go('/')}>{tr('Zpět na závody')}</button></div>
-          ) : (<>
+          }</Suspense>) : (<>
           {mob && !isMuj && (
             <div className="mtop">
               <div className="msbar">
@@ -584,7 +591,7 @@ export default function App() {
           {mob ? (
             <div className="mtool">
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
-                <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 21, fontWeight: 700, whiteSpace: 'nowrap' }}>{countLabel}</span>
+                <span style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 21, fontWeight: 700, whiteSpace: 'nowrap' }}>{countLabel}</span>
                 {!isMuj && <button className="mloc" onClick={openLoc}>od: {home.short || home.name}</button>}
               </div>
               {!isMuj && <select aria-label={tr('Řadit')} value={s.sort} onChange={(e) => setS((p) => ({ ...p, sort: e.target.value }))} style={{ minHeight: 38, fontSize: 14, padding: '0 8px' }}>
@@ -594,7 +601,7 @@ export default function App() {
           ) : (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 26, fontWeight: 700 }}>{countLabel}</span>
+              <span style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 26, fontWeight: 700 }}>{countLabel}</span>
               {!isMuj && <span style={{ fontSize: mob ? 13 : 14, color: '#5A5F66' }}>{isRes ? tr('za posledních 5 týdnů · výsledky z archivu ČAS a časomír') : mob ? tr('od: ') + home.name : ((s.radius ? 'do ' + s.radius + ' km od: ' + home.name : tr('v celé ČR · vzdálenosti od: ') + home.name) + ' · ' + nReg + tr(' s online přihláškou'))}</span>}
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -639,14 +646,14 @@ export default function App() {
             </div>
           )}
 
-          {isMuj && <Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary}
-            onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} />}
+          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary}
+            onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} /></Suspense>}
           {isMuj && <ForYou list={forYou} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} title={tr('Doporučeno do tvého kalendáře')} />}
-          {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',sans-serif" }}>{tr('Můj kalendář')}</h2>}
+          {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Můj kalendář')}</h2>}
 
           {isMuj && n === 0 && (
             <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}>
-              <p style={{ margin: '0 0 6px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 600 }}>{tr('Zatím nemáš uložené žádné závody')}</p>
+              <p style={{ margin: '0 0 6px', fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 20, fontWeight: 600 }}>{tr('Zatím nemáš uložené žádné závody')}</p>
               <p style={{ margin: '0 0 16px', color: '#5A5F66' }}>{tr('U závodu klikni na „♡ Uložit závod“ a objeví se tady.')}</p>
               <button className="btn" onClick={() => setS((p) => ({ ...p, view: 'seznam' }))}>{tr('Procházet závody')}</button>
             </div>
@@ -669,7 +676,7 @@ export default function App() {
               {!isMuj && n > s.limit && <button className="ghost" onClick={() => setS((p) => ({ ...p, limit: p.limit + PAGE }))} style={{ alignSelf: 'center', minHeight: 44, padding: '0 22px' }}>Zobrazit další ({n - s.limit})</button>}
               {!isMuj && n === 0 && (
                 <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}>
-                  <p style={{ margin: '0 0 6px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 600 }}>{isRes ? tr('Žádné doběhnuté závody pro tyto filtry') : tr('Žádný závod neodpovídá filtrům')}</p>
+                  <p style={{ margin: '0 0 6px', fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 20, fontWeight: 600 }}>{isRes ? tr('Žádné doběhnuté závody pro tyto filtry') : tr('Žádný závod neodpovídá filtrům')}</p>
                   <p style={{ margin: '0 0 16px', color: '#5A5F66' }}>{tr('Zkus rozšířit vzdálenost nebo ubrat některý filtr.')}</p>
                   <button className="btn" onClick={reset}>{tr('Zrušit filtry')}</button>
                 </div>
@@ -679,7 +686,7 @@ export default function App() {
 
           {s.view === 'mapa' && !isMuj && (
             <>
-              <MapView races={res} home={home} height={mob ? '62vh' : 600} onOpen={(id) => { const r = RACES.find((x) => x.id === id); if (r) { setS((p) => ({ ...p, view: 'seznam', q: r.name, limit: PAGE })); window.scrollTo(0, 0) } }} />
+              <Suspense fallback={<div style={{ height: mob ? '62vh' : 600, background: '#E9E6DD', borderRadius: 14 }} />}><MapView races={res} home={home} height={mob ? '62vh' : 600} onOpen={(id) => { const r = RACES.find((x) => x.id === id); if (r) { setS((p) => ({ ...p, view: 'seznam', q: r.name, limit: PAGE })); window.scrollTo(0, 0) } }} /></Suspense>
               <p style={{ margin: 0, fontSize: 12.5, color: '#5A5F66' }}>{tr('Body jsou podle obce (střed), ne přesné místo startu. Klepnutím na název závodu ho otevřeš v seznamu.')}</p>
             </>
           )}
@@ -715,20 +722,20 @@ export default function App() {
 
       {report && <ReportModal race={report === 'msg' ? null : report} onClose={() => setReport(null)} />}
       {toastMsg && <div role="status" style={{ position: 'fixed', left: '50%', bottom: mob ? 84 : 28, transform: 'translateX(-50%)', background: '#15171A', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 90, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}>{toastMsg}</div>}
-      {addOpen && <AddRace onClose={() => setAddOpen(false)} onAdded={(r) => addRaces([r])} placeNames={PLACE_NAMES} cities={CITIES} user={user} />}
+      {addOpen && <Suspense fallback={null}><AddRace onClose={() => setAddOpen(false)} onAdded={(r) => addRaces([r])} placeNames={PLACE_NAMES} cities={CITIES} user={user} /></Suspense>}
 
       {auth.open && (
         <div onClick={(e) => { if (e.target === e.currentTarget) closeAuth() }} style={{ position: 'fixed', inset: 0, background: 'rgba(21,23,26,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 }}>
           <div role="dialog" aria-modal="true" aria-labelledby="authTitle" style={{ background: '#FFFFFF', borderRadius: 16, maxWidth: 420, width: '100%', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '92vh', overflow: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <div>
-                <h2 id="authTitle" style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24 }}>{auth.mode === 'newpass' ? tr('Nastav si nové heslo') : isReg ? tr('Vytvořit účet') : tr('Přihlásit se')}</h2>
+                <h2 id="authTitle" style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 24 }}>{auth.mode === 'newpass' ? tr('Nastav si nové heslo') : isReg ? tr('Vytvořit účet') : tr('Přihlásit se')}</h2>
                 <p style={{ margin: '6px 0 0', fontSize: 14, color: '#4A4F56', lineHeight: 1.5 }}>{auth.mode === 'newpass' ? tr('Přihlásili jsme tě přes odkaz z e-mailu. Teď si zvol nové heslo, ať se příště přihlásíš normálně.') : auth.pending ? tr('Pro uložení závodu do tvého kalendáře se přihlas nebo si založ účet.') : isReg ? tr('Ukládej si závody do vlastního kalendáře.') : tr('Vítej zpátky. Tvůj kalendář závodů na tebe čeká.')}</p>
               </div>
               <button className="xbtn" onClick={closeAuth} aria-label={tr('Zavřít')}><Icon size={16} w={2.4} d={<path d="M6 6l12 12M18 6L6 18" />} /></button>
             </div>
             {auth.mode === 'newpass' ? (<>
-              <div className="fld"><label htmlFor="fnew">{tr('Nové heslo')}</label><input id="fnew" type="password" value={auth.pass} onChange={(e) => setAuth((a) => ({ ...a, pass: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doNewPass() }} placeholder={tr('alespoň 8 znaků')} autoComplete="new-password" autoFocus style={{ font: '500 15px Inter, sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 12px' }} /></div>
+              <div className="fld"><label htmlFor="fnew">{tr('Nové heslo')}</label><input id="fnew" type="password" value={auth.pass} onChange={(e) => setAuth((a) => ({ ...a, pass: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doNewPass() }} placeholder={tr('alespoň 8 znaků')} autoComplete="new-password" autoFocus style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 12px' }} /></div>
               {auth.error && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{auth.error}</p>}
               <button className="btn" disabled={auth.busy} onClick={doNewPass} style={{ width: '100%', minHeight: 46, fontSize: 15 }}>{auth.busy ? tr('Ukládám…') : tr('Uložit nové heslo')}</button>
             </>) : (<>
@@ -736,7 +743,7 @@ export default function App() {
             {PROVIDERS.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#5A5F66', fontSize: 13 }}><span style={{ flex: 1, height: 1, background: '#E2E0D8' }} />{tr('nebo e-mailem')}<span style={{ flex: 1, height: 1, background: '#E2E0D8' }} /></div>}
             {isReg && <div className="fld"><label htmlFor="fname">{tr('Jméno')}</label><input id="fname" type="text" value={auth.name} onChange={(e) => setAuth((a) => ({ ...a, name: e.target.value }))} placeholder={tr('Jak ti máme říkat')} autoComplete="name" /></div>}
             <div className="fld"><label htmlFor="femail">{tr('E-mail')}</label><input id="femail" type="email" value={auth.email} onChange={(e) => setAuth((a) => ({ ...a, email: e.target.value }))} placeholder={tr('jmeno@email.cz')} autoComplete="email" /></div>
-            <div className="fld"><label htmlFor="fpass">{tr('Heslo')}</label><input id="fpass" type="password" value={auth.pass} onChange={(e) => setAuth((a) => ({ ...a, pass: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doEmail() }} placeholder={tr('alespoň 8 znaků')} autoComplete={isReg ? 'new-password' : 'current-password'} style={{ font: '500 15px Inter, sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 12px' }} /></div>
+            <div className="fld"><label htmlFor="fpass">{tr('Heslo')}</label><input id="fpass" type="password" value={auth.pass} onChange={(e) => setAuth((a) => ({ ...a, pass: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doEmail() }} placeholder={tr('alespoň 8 znaků')} autoComplete={isReg ? 'new-password' : 'current-password'} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 12px' }} /></div>
             {auth.error && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{auth.error}</p>}
             {auth.info && <p role="status" style={{ margin: 0, fontSize: 14, color: '#24502F' }}>{auth.info}</p>}
             <button className="btn" disabled={auth.busy} onClick={doEmail} style={{ width: '100%', minHeight: 46, fontSize: 15 }}>{auth.busy ? 'Moment…' : isReg ? tr('Vytvořit účet') : tr('Přihlásit se')}</button>
@@ -843,7 +850,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
   return (
     <article className="card">
       <div className="dateb">
-        <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: d2 ? 18 : 28, lineHeight: d2 ? 1.1 : 1 }}>{d2 ? d.getDate() + '.–' + d2.getDate() + '.' : d.getDate() + '.'}</span>
+        <span style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontWeight: 700, fontSize: d2 ? 18 : 28, lineHeight: d2 ? 1.1 : 1 }}>{d2 ? d.getDate() + '.–' + d2.getDate() + '.' : d.getDate() + '.'}</span>
         <span style={{ fontSize: 13, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginTop: 3 }}>{MON[d.getMonth()]}</span>
         <span style={{ fontSize: 12, color: '#5A5F66' }}>{d2 ? DOW[d.getDay()].slice(0, 2) + '–' + DOW[d2.getDay()].slice(0, 2) : DOW[d.getDay()]}</span>
       </div>
@@ -855,7 +862,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
           {past ? <span className="tag done">{tr('✓ Doběhnuto')}</span> : <span className={r.status === 'oficialni' || r.plat.length > 1 ? 'tag ok' : 'tag est'}>{r.user ? tr('Přidáno běžcem – k ověření') : r.status === 'oficialni' ? tr('✓ Oficiální termín') : r.plat.length > 1 ? tr('✓ Shoduje se ve ') + r.plat.length + tr(' termínovkách') : tr('Termín z agregátoru – k ověření')}</span>}
           {warn}
         </div>
-        <h3 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 21, fontWeight: 600 }}>{nameLink()}</h3>
+        <h3 style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 21, fontWeight: 600 }}>{nameLink()}</h3>
         <p style={{ margin: 0, fontSize: 14, color: '#4A4F56', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Icon d={<><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>} />
           <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + ll} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? tr('kousek od vás') : '≈ ' + km + tr(' km od vás')}

@@ -50,6 +50,7 @@ function page(urlPath, title, desc, body, extraHead = '', img = '') {
   h = h.replace(/<meta property="og:description"[^>]*>/, '<meta property="og:description" content="' + esc(desc) + '" />')
   h = h.replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="' + SITE + urlPath + '" />')
   h = h.replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + SITE + urlPath + '" />')
+  h = h.replace(/\s*<link rel="preload" data-home[^>]*>/, '') // fotka TOP závodu jen pro úvodní stránku
   h = h.replace('</head>', extraHead + '</head>')
   h = h.replace('<div id="root"></div>', '<div id="root">' + body + '</div>')
   const dir = path.join(DIST, urlPath)
@@ -124,3 +125,19 @@ fs.writeFileSync(path.join(DIST, 'races.json'), JSON.stringify(RACES.filter((r) 
   fs.writeFileSync(path.join(DIST, 'places.json'), JSON.stringify(P)) }
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + SITE + '/sitemap.xml\n')
 console.log('prerender: ' + n + ' závodů, sitemap ' + urls.length + ' adres')
+// úvodní stránka: přednačíst fotku první aktuální TOP karty (po skončení závodu se posune na další)
+{
+  const src = fs.readFileSync('src/components/Featured.tsx', 'utf8')
+  const block = src.slice(src.indexOf('export const FEATURED'), src.indexOf('export const RECOMMENDED'))
+  const items = [...block.matchAll(/id: '([^']+)'[^\n]*?img: '([^']+)'/g)].map((m) => ({ id: m[1], img: m[2] }))
+  const byId = new Map(RACES.map((r) => [r.id, r]))
+  const first = items.find((f) => { const r = byId.get(f.id); return r && (r.to || r.from) >= today })
+  const ip = path.join(DIST, 'index.html')
+  let h = fs.readFileSync(ip, 'utf8')
+  if (first) {
+    const b = first.img.replace('.jpg', '')
+    h = h.replace(/<link rel="preload" data-home[^>]*>/, `<link rel="preload" data-home as="image" href="${b}-800.webp" imagesrcset="${b}-480.webp 480w, ${b}-800.webp 800w" imagesizes="(max-width: 700px) 85vw, 400px" fetchpriority="high" />`)
+  } else h = h.replace(/\s*<link rel="preload" data-home[^>]*>/, '')
+  fs.writeFileSync(ip, h)
+  console.log('prerender: přednačtení TOP fotky – ' + (first ? first.id : 'žádná'))
+}

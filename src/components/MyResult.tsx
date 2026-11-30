@@ -44,7 +44,7 @@ export default function MyResult({ r, value, onSave }) {
       <div style={box}>
         <span style={{ fontWeight: 700, fontSize: 13, letterSpacing: '.06em', textTransform: 'uppercase', color: '#7C2D12' }}>{tr('Můj výsledek')}</span>
         {value.distance && <span><b>{fmtKm(value.distance)} km</b></span>}
-        {value.time && <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700 }}>{value.time}</span>}
+        {value.time && <span style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 20, fontWeight: 700 }}>{value.time}</span>}
         {value.time && value.distance && <span style={{ color: '#4A4F56' }}>{pace(value.time, value.distance)}</span>}
         {value.place && <span style={{ color: '#4A4F56' }}>{value.place}. {tr('místo')}</span>}
         {value.note && <span style={{ color: '#4A4F56', fontStyle: 'italic' }}>„{value.note}“</span>}
@@ -56,7 +56,7 @@ export default function MyResult({ r, value, onSave }) {
     )
   }
   if (!edit) return <div style={{ ...box, padding: '8px 16px' }}><button className="linkbtn" onClick={() => setEdit(true)} style={{ fontSize: 14 }}>+ {tr('Zapsat můj výsledek')}</button><span style={{ fontSize: 13, color: '#5A5F66' }}>{tr('čas, trať a umístění – uvidíš je jen ty')}</span></div>
-  const inp = { minHeight: 40, font: '500 15px Inter, sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: '0 10px' }
+  const inp = { minHeight: 40, font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: '0 10px' }
   return (
     <div style={box}>
       <span style={{ fontWeight: 700, fontSize: 13, letterSpacing: '.06em', textTransform: 'uppercase', color: '#7C2D12', flexBasis: '100%' }}>{tr('Zapiš si svůj výsledek')}</span>

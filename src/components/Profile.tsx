@@ -32,7 +32,7 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <span className="avatar" aria-hidden="true" style={{ width: 52, height: 52, fontSize: 17 }}>{initials}</span>
             <div>
-              <p style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24, fontWeight: 700 }}>{tr('Můj profil')}</p>
+              <p style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 24, fontWeight: 700 }}>{tr('Můj profil')}</p>
               <span className="prof-lvl">🏃 {tr('Úroveň')} {p.level.n} · {tr(p.level.name)} · {p.points} {tr('bodů')}</span>
             </div>
           </div>
@@ -59,7 +59,7 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
         <p style={{ margin: 0, fontSize: 13, color: '#9AA0A8' }}>{summary}</p>
       </div>
       <section aria-labelledby="bdg-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="feat-head"><h2 id="bdg-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',sans-serif" }}>{tr('Odznaky')}</h2><span style={{ fontSize: 14, color: '#5A5F66' }}>{tr('Body získáš za odznaky, doběhnuté a potvrzené závody i zapsané výsledky.')}</span></div>
+        <div className="feat-head"><h2 id="bdg-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Odznaky')}</h2><span style={{ fontSize: 14, color: '#5A5F66' }}>{tr('Body získáš za odznaky, doběhnuté a potvrzené závody i zapsané výsledky.')}</span></div>
         <div className="badges">
           {shown.map((b) => (
             <div key={b.id} className={b.ok ? 'bdg ok' : 'bdg'} title={b.desc}>

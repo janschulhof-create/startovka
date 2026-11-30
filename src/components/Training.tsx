@@ -6,7 +6,7 @@ import { supabase } from '../lib/auth'
 import { analyze, fmtPace, fmtTime } from '../lib/training'
 
 const BOX = { background: '#FFFFFF', border: '1px solid #E2E0D8', borderRadius: 14, padding: '18px 20px' }
-const H = { margin: '0 0 10px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 20 }
+const H = { margin: '0 0 10px', fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 20 }
 const DOWS = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so']
 const STRAVA = '#FC5200'
 
@@ -121,7 +121,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
   const head = (
     <div style={{ ...BOX, background: '#15171A', color: '#fff', border: 0, display: 'flex', flexWrap: 'wrap', gap: 14, justifyContent: 'space-between', alignItems: 'center' }}>
       <div>
-        <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 28 }}>{demo ? tr('Ukázkový trénink') : tr('Můj trénink')}</h1>
+        <h1 style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 28 }}>{demo ? tr('Ukázkový trénink') : tr('Můj trénink')}</h1>
         <p style={{ margin: '4px 0 0', color: '#C9CCD1', fontSize: 14 }}>{demo ? tr('Vymyšlená data – takhle bude vypadat tvůj trénink po propojení Stravy') : st.connected ? tr('Strava: ') + (st.name || tr('propojeno')) + (st.lastSync ? ' · ' + tr('aktualizováno ') + new Date(st.lastSync).toLocaleString(getLang() === 'en' ? 'en-GB' : 'cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') : tr('Propoj Stravu a uvidíš svoji formu a plán na příští týden.')}</p>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -165,7 +165,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
 }
 
 function Stat({ label, value, sub }) {
-  return <div style={{ flex: '1 1 140px', background: '#F5F4EF', borderRadius: 12, padding: '12px 14px' }}><div style={{ fontSize: 12.5, color: '#5A5F66', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</div><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 26, fontWeight: 700, marginTop: 2 }}>{value}</div>{sub && <div style={{ fontSize: 12.5, color: '#5A5F66' }}>{sub}</div>}</div>
+  return <div style={{ flex: '1 1 140px', background: '#F5F4EF', borderRadius: 12, padding: '12px 14px' }}><div style={{ fontSize: 12.5, color: '#5A5F66', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</div><div style={{ fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 26, fontWeight: 700, marginTop: 2 }}>{value}</div>{sub && <div style={{ fontSize: 12.5, color: '#5A5F66' }}>{sub}</div>}</div>
 }
 
 function Dashboard({ A, nextRace, go, onDist }) {

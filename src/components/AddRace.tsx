@@ -17,17 +17,7 @@ async function suggest(q) {
   } catch { return [] }
 }
 
-export function rowToRace(x) {
-  const dists = (x.distances || []).map((d) => [Number(d), null])
-  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return 'přihláška' } }
-  return {
-    id: 'u-' + x.id, name: x.name, series: '', from: x.date_from, to: x.date_to || null, place: x.place, region: x.region,
-    lat: x.lat, lon: x.lon, surface: x.surface || 'neuvedeno', tracks: dists, tracksYear: 2027, start: x.start_time || null, kids: false,
-    flags: [], status: 'uzivatel', plat: ['user'], links: { reg: x.reg ? [host(x.reg), x.reg] : null, start: null, res: null },
-    src: [['Přidáno běžcem na Startovce', x.source_url || x.web || '']], web: x.web || x.source_url || '', webOwn: !!x.web, venue: '', fee: '',
-    note: tr('Přidáno automaticky z ') + (x.source_kind === 'pdf' ? 'propozic' : tr('webu závodu')) + tr(' – ověř si údaje u pořadatele.'), user: true,
-  }
-}
+export { rowToRace } from '../lib/rowToRace'
 
 function nearestRegion(lat, lon) {
   let best = 'Středočeský', bd = 1e9
@@ -129,7 +119,7 @@ export default function AddRace({ onClose, onAdded, placeNames, cities, user }) 
       <div role="dialog" aria-modal="true" aria-labelledby="addTitle" style={{ background: '#FFFFFF', borderRadius: 16, maxWidth: 520, width: '100%', padding: 22, display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '94vh', overflow: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            <h2 id="addTitle" style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 23 }}>{step === 'done' ? tr('Závod je v kalendáři') : tr('Přidat závod')}</h2>
+            <h2 id="addTitle" style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 23 }}>{step === 'done' ? tr('Závod je v kalendáři') : tr('Přidat závod')}</h2>
             <p style={{ margin: '6px 0 0', fontSize: 14, color: '#4A4F56', lineHeight: 1.5 }}>{step === 'input' ? tr('Stačí odkaz na web závodu nebo propozice v PDF. Údaje vyplním sám, ty je jen zkontroluješ.') : step === 'form' ? (kind === 'manual' ? tr('Vyplň základní údaje – stačí název, datum a místo.') : tr('Takhle jsem to přečetl. Oprav, co nesedí, a ulož.')) : tr('Díky! Závod uvidí všichni hned teď.')}</p>
           </div>
           <button className="xbtn" onClick={onClose} aria-label={tr('Zavřít')}>✕</button>
@@ -152,7 +142,7 @@ export default function AddRace({ onClose, onAdded, placeNames, cities, user }) 
           {dup && <div style={{ background: '#FCE9DD', borderRadius: 10, padding: '10px 12px', fontSize: 14, color: '#7C2D12' }}>{tr('Podobný závod už v kalendáři je:')} <b>{dup.name}</b> ({dup.from.split('-').reverse().join('. ')}, {dup.place}). Pokud jde o stejný závod, nemusíš nic přidávat.</div>}
           <F label="Název závodu" hint={ok('name') ? tr('načteno') : tr('doplň')}><input type="text" value={d.name} onChange={(e) => set({ name: e.target.value })} /></F>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 }}>
-            <F label="Datum" hint={ok('from') ? tr('načteno') : tr('doplň')}><input type="date" value={d.from} min={TODAY} onChange={(e) => set({ from: e.target.value })} style={{ font: '500 15px Inter,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 10px' }} /></F>
+            <F label="Datum" hint={ok('from') ? tr('načteno') : tr('doplň')}><input type="date" value={d.from} min={TODAY} onChange={(e) => set({ from: e.target.value })} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 10px' }} /></F>
             <F label="Start" hint="nepovinné"><input type="text" value={d.start} onChange={(e) => set({ start: e.target.value })} placeholder="10:00" /></F>
           </div>
           <F label="Místo (obec)" hint={ok('place') ? tr('načteno') : 'vyber ze seznamu'}><input type="text" list="mista-add" value={d.place} onChange={(e) => typePlace(e.target.value)} placeholder={tr('začni psát, např. Turnov')} autoComplete="off" /><datalist id="mista-add">{placeNames.map((p) => <option key={p} value={p} />)}</datalist>

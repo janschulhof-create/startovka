@@ -6,7 +6,7 @@ import { RACES } from '../data/races'
 import { supabase } from '../lib/auth'
 
 const EN = () => getLang() === 'en'
-const H2 = { margin: '22px 0 8px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 20 }
+const H2 = { margin: '22px 0 8px', fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 20 }
 const P = { margin: '0 0 10px', fontSize: 15, lineHeight: 1.65, color: '#33373D', maxWidth: '75ch' }
 const BOX = { background: '#FFFFFF', border: '1px solid #E2E0D8', borderRadius: 14, padding: '22px 22px 18px' }
 
@@ -78,7 +78,7 @@ export function ReportModal({ race, onClose }) {
       <div role="dialog" aria-modal="true" aria-labelledby="repTitle" style={{ background: '#FFFFFF', borderRadius: 16, maxWidth: 460, width: '100%', padding: 22, display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '94vh', overflow: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            <h2 id="repTitle" style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 22 }}>{race ? tr('Nahlásit chybu') : tr('Napsat nám')}</h2>
+            <h2 id="repTitle" style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 22 }}>{race ? tr('Nahlásit chybu') : tr('Napsat nám')}</h2>
             {race && <p style={{ margin: '4px 0 0', fontSize: 14, color: '#4A4F56' }}>{race.name}</p>}
           </div>
           <button className="xbtn" onClick={onClose} aria-label={tr('Zavřít')}>✕</button>
@@ -90,7 +90,7 @@ export function ReportModal({ race, onClose }) {
           {race && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {REASONS.map(([id, l]) => <label key={id} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 15, minHeight: 34, cursor: 'pointer' }}><input type="radio" name="reason" checked={reason === id} onChange={() => setReason(id)} />{tr(l)}</label>)}
           </div>}
-          <div className="fld"><label htmlFor="rnote">{race ? tr('Poznámka (nepovinné)') : tr('Zpráva')}</label><textarea id="rnote" rows={race ? 3 : 5} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={race ? tr('Např. správné datum je 12. 4.') : tr('Nápad, chyba, žádost o odstranění údajů…')} style={{ font: '500 15px Inter, sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: 10, resize: 'vertical' }} /></div>
+          <div className="fld"><label htmlFor="rnote">{race ? tr('Poznámka (nepovinné)') : tr('Zpráva')}</label><textarea id="rnote" rows={race ? 3 : 5} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={race ? tr('Např. správné datum je 12. 4.') : tr('Nápad, chyba, žádost o odstranění údajů…')} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: 10, resize: 'vertical' }} /></div>
           <div className="fld"><label htmlFor="rcon">{tr('Kontakt pro odpověď (nepovinné)')}</label><input id="rcon" type="text" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200} placeholder={tr('e-mail')} autoComplete="email" /></div>
           <input ref={hp} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
           {msg && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{msg}</p>}
@@ -197,7 +197,7 @@ export function StaticPage({ kind, go, onContact }) {
   return (
     <section style={BOX}>
       <Back go={go} />
-      <h1 style={{ margin: '14px 0 12px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 30, letterSpacing: '-0.01em' }}>{title}</h1>
+      <h1 style={{ margin: '14px 0 12px', fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 30, letterSpacing: '-0.01em' }}>{title}</h1>
       {body}
     </section>
   )
