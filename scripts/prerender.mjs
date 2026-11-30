@@ -96,6 +96,8 @@ for (const p of posts) {
   urls.push(SITE + u)
 }
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map((u) => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n')
+// veřejný přehled nadcházejících závodů (pro automatickou tvorbu obsahu)
+fs.writeFileSync(path.join(DIST, 'races.json'), JSON.stringify(RACES.filter((r) => (r.to || r.from) >= today && !(r.user && r.reported >= 3)).map((r) => ({ id: r.id, name: r.name, from: r.from, to: r.to, place: r.place, region: r.region, lat: r.lat, lon: r.lon, surface: r.surface, km: r.tracks.map((t) => t[0]), start: r.start, series: r.series || undefined, web: r.web || undefined, status: r.status }))))
 // místa → souřadnice (pro noční synchronizaci: nové závody ve známých obcích nepotřebují geokódování)
 { const P = {}; const key = (x) => String(x).split(' – ')[0].split(',')[0].trim().toLowerCase()
   for (const r of RACES) { if (typeof r.lat !== 'number') continue; const k = key(r.place); if (k && !P[k]) P[k] = [r.lat, r.lon] }
