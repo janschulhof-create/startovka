@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# generované při buildu (popisy závodů)
+src/data/info-ids.gen.json
+public/info.json

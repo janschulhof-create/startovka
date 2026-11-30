@@ -23,6 +23,7 @@ const BlogList = lazy(() => import('./components/Blog').then((m) => ({ default: 
 const BlogPost = lazy(() => import('./components/Blog').then((m) => ({ default: m.BlogPost })))
 import { supabase } from './lib/auth'
 import { applyFeed } from './lib/feed'
+import { useInfo } from './lib/info'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
 const INITIAL = {
@@ -760,6 +761,14 @@ export default function App() {
 
 function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, initOpen = false }) {
   const [open, setOpen] = useState(initOpen)
+  const info = useInfo(r.id)
+  // popis závodu: v seznamu 2 řádky (místo je rezervované předem), na stránce závodu celý i se zdrojem
+  const desc = info === null ? null : (
+    <>
+      <p className={initOpen ? 'rdesc full' : 'rdesc'}>{info || ''}</p>
+      {initOpen && info && <p className="rdesc-src">{tr('Popis od pořadatele, zdroj: ')}<a href={(r.src.find((x) => /ceskybeh\.cz/.test(x[1])) || [])[1] || r.web} target="_blank" rel="noopener">{tr('termínovka ČAS')}</a></p>}
+    </>
+  )
   const nameLink = (st) => <><a href={'/zavod/' + r.id + '/'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen && onOpen() }} style={{ color: 'inherit', textDecoration: 'none', ...st }}>{r.name}</a>{RECOMMENDED.has(r.id) && <span className="recb">★ TOP</span>}{FORYOU.has(r.id) && <span className="recb fyb">👍 {tr('Pro tebe')}</span>}</>
   const warn = r.reported >= 2 ? <span className="tag" style={{ background: '#FDECEC', color: '#912018', marginLeft: 6 }}>{tr('⚠ Nahlášeno jako možná zrušené – ověř u pořadatele')}</span> : null
   const d = new Date(r.from + 'T12:00:00')
@@ -802,6 +811,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
           <div style={{ minWidth: 0, flex: 1 }}>
             <h3>{nameLink()}</h3>
             <p className="mplace">{r.place.split(' – ')[0]} · {km <= 5 ? 'kousek od tebe' : '≈ ' + km + ' km'}{r.start ? ' · ' + r.start : ''}</p>
+            {!initOpen && desc}
             <div className="mtrk">
               <span className={'surf s-' + r.surface}>{SURFLAB[r.surface] || r.surface}</span>
               {r.tracks.slice(0, 4).map((t, i) => <span key={i} className="trk"><b>{fmtKm(t[0])} km</b></span>)}
@@ -810,6 +820,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
           </div>
           <button className={saved ? 'mheart on' : 'mheart'} aria-pressed={saved} aria-label={saved ? tr('Odebrat z mého kalendáře') : tr('Uložit do mého kalendáře')} onClick={(e) => { e.stopPropagation(); onSave() }}>{saved ? '♥' : '♡'}</button>
         </div>
+        {initOpen && desc && <div>{desc}</div>}
         <div className="mact">
           {main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
           {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
@@ -863,6 +874,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
           {warn}
         </div>
         <h3 style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 21, fontWeight: 600 }}>{nameLink()}</h3>
+        {desc}
         <p style={{ margin: 0, fontSize: 14, color: '#4A4F56', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Icon d={<><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>} />
           <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + ll} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? tr('kousek od vás') : '≈ ' + km + tr(' km od vás')}

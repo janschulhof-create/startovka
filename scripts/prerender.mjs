@@ -71,13 +71,18 @@ function isoStart(d, t) {
   return m ? d + 'T' + m[1].padStart(2, '0') + ':' + m[2] + ':00' + pragueOffset(d) : d
 }
 const FEAT_IMG = { 'js-winter-skyrace': '/featured/jested-winter-skyrace.jpg', 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13': '/featured/trailova-zavist.jpg', 'cb-silvestrovsky-beh-okolo-3-prehrad-2026': '/featured/silvestr-3-prehrady.jpg' }
+// popisy závodů od pořadatelů (scripts/fetch-info.mjs → public/info.json, ve vite buildu zkopírováno do dist)
+let INFO = {}
+try { INFO = JSON.parse(fs.readFileSync(path.join(DIST, 'info.json'), 'utf8')) } catch { /* bez popisů */ }
+const short = (t, n = 155) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + '…')
 const urls = [SITE + '/']
 let n = 0
 for (const r of RACES) {
   const p = '/zavod/' + r.id + '/'
   const when = fmt(r.from) + (r.to ? ' – ' + fmt(r.to) : '')
   const title = r.name + ' – ' + when + ', ' + r.place + ' | Rundar'
-  const desc = 'Běžecký závod ' + r.name + ' ' + when + ' (' + r.place + ', ' + regionLabel(r.region) + ')' + (r.tracks.length ? '. Tratě: ' + km(r) : '') + '. Přihláška, navigace a výsledky na Rundaru.'
+  const info = INFO[r.id] || ''
+  const desc = info ? short(r.name + ' ' + when + ', ' + r.place + ': ' + info) : 'Běžecký závod ' + r.name + ' ' + when + ' (' + r.place + ', ' + regionLabel(r.region) + ')' + (r.tracks.length ? '. Tratě: ' + km(r) : '') + '. Přihláška, navigace a výsledky na Rundaru.'
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
   const orgName = r.organizer || (r.webOwn && host(r.web)) || ''
   const fee = String(r.fee || '')
@@ -89,11 +94,11 @@ for (const r of RACES) {
     eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: r.place, address: { '@type': 'PostalAddress', addressLocality: r.place.split(' – ')[0], addressRegion: regionLabel(r.region), addressCountry: 'CZ' }, geo: { '@type': 'GeoCoordinates', latitude: r.lat, longitude: r.lon } },
     image: [SITE + (FEAT_IMG[r.id] || '/og.png')],
-    url: SITE + p, description: desc, ...(r.webOwn ? { sameAs: r.web } : {}),
+    url: SITE + p, description: info ? short(info, 500) : desc, ...(r.webOwn ? { sameAs: r.web } : {}),
     ...(orgName ? { organizer: { '@type': 'Organization', name: orgName, ...(r.webOwn ? { url: r.web } : {}) } } : {}),
     ...(regUrl ? { offers: { '@type': 'Offer', url: regUrl, ...(price !== undefined ? { price: String(price), priceCurrency: 'CZK' } : {}) } } : {}),
   }
-  const body = '<main style="font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 16px"><p><a href="/">Rundar</a></p><h1>' + esc(r.name) + '</h1><p>' + esc(when) + ' · ' + esc(r.place) + ', ' + esc(regionLabel(r.region)) + '</p>' + (r.tracks.length ? '<p>Tratě: ' + esc(km(r)) + ' · ' + esc(SURFLAB[r.surface] || '') + '</p>' : '') + (r.start ? '<p>Start ' + esc(r.start) + '</p>' : '') + (r.web ? '<p><a href="' + esc(r.web) + '" rel="nofollow noopener">Web závodu</a></p>' : '') + '</main>'
+  const body = '<main style="font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 16px"><p><a href="/">Rundar</a></p><h1>' + esc(r.name) + '</h1>' + (info ? '<p>' + esc(info) + '</p>' : '') + '<p>' + esc(when) + ' · ' + esc(r.place) + ', ' + esc(regionLabel(r.region)) + '</p>' + (r.tracks.length ? '<p>Tratě: ' + esc(km(r)) + ' · ' + esc(SURFLAB[r.surface] || '') + '</p>' : '') + (r.start ? '<p>Start ' + esc(r.start) + '</p>' : '') + (r.web ? '<p><a href="' + esc(r.web) + '" rel="nofollow noopener">Web závodu</a></p>' : '') + '</main>'
   page(p, title, desc, body, '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>')
   if ((r.to || r.from) >= today) urls.push(SITE + p)
   n++
@@ -118,7 +123,7 @@ for (const p of posts) {
 }
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map((u) => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n')
 // veřejný přehled nadcházejících závodů (pro automatickou tvorbu obsahu)
-fs.writeFileSync(path.join(DIST, 'races.json'), JSON.stringify(RACES.filter((r) => (r.to || r.from) >= today && !(r.user && r.reported >= 3)).map((r) => ({ id: r.id, name: r.name, from: r.from, to: r.to, place: r.place, region: r.region, lat: r.lat, lon: r.lon, surface: r.surface, km: r.tracks.map((t) => t[0]), start: r.start, series: r.series || undefined, web: r.web || undefined, status: r.status }))))
+fs.writeFileSync(path.join(DIST, 'races.json'), JSON.stringify(RACES.filter((r) => (r.to || r.from) >= today && !(r.user && r.reported >= 3)).map((r) => ({ id: r.id, name: r.name, from: r.from, to: r.to, place: r.place, region: r.region, lat: r.lat, lon: r.lon, surface: r.surface, km: r.tracks.map((t) => t[0]), start: r.start, series: r.series || undefined, web: r.web || undefined, status: r.status, cas: ((r.src || []).find((x) => /ceskybeh\.cz\/zavody\//.test(x[1])) || [])[1] || undefined }))))
 // místa → souřadnice (pro noční synchronizaci: nové závody ve známých obcích nepotřebují geokódování)
 { const P = {}; const key = (x) => String(x).split(' – ')[0].split(',')[0].trim().toLowerCase()
   for (const r of RACES) { if (typeof r.lat !== 'number') continue; const k = key(r.place); if (k && !P[k]) P[k] = [r.lat, r.lon] }

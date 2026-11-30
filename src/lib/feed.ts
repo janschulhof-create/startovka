@@ -40,8 +40,8 @@ export function applyFeed(races, rows) {
       continue
     }
     if (typeof d.lat !== 'number' || typeof d.lon !== 'number') continue // bez souřadnic zatím nezobrazujeme
-    const dup = races.some((r) => (r.from === d.from || r.to === d.from) && (similar(r.name + ' ' + r.place, d.name + ' ' + d.place) || (similar(r.name, d.name) && Math.abs(r.lat - d.lat) < 0.15 && Math.abs(r.lon - d.lon) < 0.2)))
-    if (dup) continue
+    const dup = races.find((r) => (r.from === d.from || r.to === d.from) && (similar(r.name + ' ' + r.place, d.name + ' ' + d.place) || (similar(r.name, d.name) && Math.abs(r.lat - d.lat) < 0.15 && Math.abs(r.lon - d.lon) < 0.2)))
+    if (dup) { if (!dup.feedAlias) dup.feedAlias = row.id; continue } // stejný závod z jiného zdroje – zapamatujeme si id z ČAS (kvůli popisu)
     const r = feedToRace(row.id, d)
     races.push(r); byId.set(r.id, r); n++
   }
