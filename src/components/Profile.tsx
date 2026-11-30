@@ -5,7 +5,7 @@ import { tr } from '../lib/i18n'
 import { supabase } from '../lib/auth'
 import { computeProfile } from '../lib/badges'
 
-export default function Profile({ user, initials, savedRaces, myRes, today, go, onIcs, onBack, summary }) {
+export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary }) {
   const [extra, setExtra] = useState({ strava: false, activities: [], added: 0 })
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function Profile({ user, initials, savedRaces, myRes, today, go, 
     })().catch(() => {})
     return () => { off = true }
   }, [user && user.id])
-  const p = computeProfile({ user, savedRaces, myRes, strava: extra.strava, activities: extra.activities, added: extra.added, today })
+  const p = computeProfile({ user, savedRaces, myRes, myDist, strava: extra.strava, activities: extra.activities, added: extra.added, today })
   const pct = p.level.to ? Math.round(((p.points - p.level.from) / (p.level.to - p.level.from)) * 100) : 100
   const badges = [...p.badges].sort((a, b) => (b.ok - a.ok))
   const shown = showAll ? badges : badges.slice(0, 10)

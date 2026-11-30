@@ -270,3 +270,9 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .bdg em{font-style:normal;font-size:12px;color:#C2410C;font-weight:600}
 .bdg .pb{height:5px;width:100%;background:#ECEAE3;border-radius:9px;overflow:hidden;margin-top:2px}
 .bdg .pb>i{display:block;height:100%;background:#FB8A4C}
+/* Volba trati */
+.tpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 4px;padding:8px 12px;background:#FFF7F2;border:1px solid #F2C4A6;border-radius:12px;font-size:13.5px;color:#4A4F56}
+.tpick>span{font-weight:600;color:#7C2D12;margin-right:2px}
+.tpick button{border:1px solid #E4E1D8;background:#fff;border-radius:999px;padding:5px 12px;font:600 13.5px Inter,sans-serif;cursor:pointer;min-height:32px}
+.tpick button.on{background:#C2410C;border-color:#C2410C;color:#fff}
+.tpick small{color:#7A7F86}

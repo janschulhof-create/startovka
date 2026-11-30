@@ -23,7 +23,7 @@ function demoActs() {
   return out
 }
 
-export default function Training({ user, openAuth, races, myRes, saved, go }) {
+export default function Training({ user, openAuth, races, myRes, saved, go, myDist, onDist }) {
   const [st, setSt] = useState({ loading: true, connected: false, name: '', lastSync: null })
   const [acts, setActs] = useState([])
   const [busy, setBusy] = useState('')
@@ -89,9 +89,9 @@ export default function Training({ user, openAuth, races, myRes, saved, go }) {
     const today = new Date().toISOString().slice(0, 10)
     const r = races.filter((x) => saved.includes(x.id) && x.from >= today).sort((a, b) => a.from.localeCompare(b.from))[0]
     if (!r) return null
-    const d = r.tracks && r.tracks.length ? Math.max(...r.tracks.map((t) => t[0])) : null
-    return { name: r.name, from: r.from, distance: d, id: r.id }
-  }, [races, saved])
+    const d = (myDist && myDist[r.id]) || (r.tracks && r.tracks.length ? Math.max(...r.tracks.map((t) => t[0])) : null)
+    return { name: r.name, from: r.from, distance: d, id: r.id, tracks: (r.tracks || []).map((t) => t[0]), picked: !!(myDist && myDist[r.id]) }
+  }, [races, saved, myDist])
   const rundarResults = useMemo(() => Object.values(myRes || {}).map((v) => { const r = races.find((x) => x.id === v.race_id); return r ? { ...v, date: r.from, name: r.name } : null }).filter(Boolean), [myRes, races])
 
   const data = demo ? demoActs() : acts
@@ -138,7 +138,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go }) {
       )}
       {(st.connected || demo) && !A && !busy && <div style={BOX}>{tr('Zatím tu nejsou žádné běhy. Klikni na „Aktualizovat ze Stravy“.')}</div>}
       {busy === 'connect' && <div style={BOX}>{tr('Propojuji a stahuji běhy…')}</div>}
-      {A && <Dashboard A={A} nextRace={nextRace} go={go} />}
+      {A && <Dashboard A={A} nextRace={nextRace} go={go} onDist={onDist} />}
       {(A || (!st.connected && !demo)) && <p style={{ margin: 0, fontSize: 12.5, color: '#5A5F66', lineHeight: 1.6 }}>{tr('Výpočty jsou orientační (model výkonnosti podle J. Danielse, zátěž podle tempa a převýšení). Nejsou lékařskou ani trenérskou radou – při bolesti nebo nemoci trénink vynech.')} {st.connected && <span style={{ color: STRAVA, fontWeight: 600 }}>Powered by Strava</span>}</p>}
     </section>
   )
@@ -148,7 +148,7 @@ function Stat({ label, value, sub }) {
   return <div style={{ flex: '1 1 140px', background: '#F5F4EF', borderRadius: 12, padding: '12px 14px' }}><div style={{ fontSize: 12.5, color: '#5A5F66', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</div><div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 26, fontWeight: 700, marginTop: 2 }}>{value}</div>{sub && <div style={{ fontSize: 12.5, color: '#5A5F66' }}>{sub}</div>}</div>
 }
 
-function Dashboard({ A, nextRace, go }) {
+function Dashboard({ A, nextRace, go, onDist }) {
   const maxKm = Math.max(10, ...A.weeks.map((w) => w.km))
   const P = A.paces
   return (<>
@@ -198,6 +198,7 @@ function Dashboard({ A, nextRace, go }) {
 
     <div style={BOX}>
       <h2 style={H}>{tr('Doporučený trénink na příštích 7 dní')}</h2>
+      {nextRace && nextRace.tracks.length > 1 && onDist && <div className="tpick" style={{ margin: '0 0 10px' }}><span>{tr('Na')} {nextRace.name} {tr('poběžím')}:</span>{nextRace.tracks.map((k) => <button key={k} className={nextRace.distance === k ? 'on' : ''} aria-pressed={nextRace.distance === k} onClick={() => onDist(nextRace.id, k)}>{String(k).replace('.', ',')} km</button>)}</div>}
       <p style={{ margin: '0 0 12px', fontSize: 14.5, lineHeight: 1.55 }}>{tr(A.plan.note)} <b>{tr('Celkem cca ')}{A.plan.totalKm} km.</b></p>
       {!nextRace && <p style={{ margin: '0 0 12px', fontSize: 13.5, color: '#4A4F56' }}>{tr('Tip: ulož si závod do Mého kalendáře a plán se mu přizpůsobí.')} <a href="/" onClick={(e) => { e.preventDefault(); go('/') }}>{tr('Najít závod')}</a></p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

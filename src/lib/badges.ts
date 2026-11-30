@@ -2,10 +2,10 @@
 // Rundar – body, úrovně a odznaky (počítá se z dat uživatele, nic se neukládá navíc)
 
 export const LEVELS = [
-  [0, 'Nováček', 'Každý maraton začíná prvním krokem.'],
-  [40, 'Rekreant', 'Běháš pro radost a už máš první cíle.'],
-  [100, 'Vytrvalec', 'Závody se stávají tvou rutinou.'],
-  [200, 'Desítkař', 'Kalendář plný startů.'],
+  [0, 'Indián', 'Každý maraton začíná prvním krokem.'],
+  [40, 'Hobby', 'Běháš pro radost a máš první cíle.'],
+  [100, 'Běžec', 'Závody se stávají tvou rutinou.'],
+  [200, 'Vytrvalec', 'Kalendář plný startů.'],
   [350, 'Půlmaratonec', 'Na startu tě znají jménem.'],
   [550, 'Maratonec', 'Běžecká sezóna je tvůj život.'],
   [800, 'Ultra legenda', 'Kde je start, tam jsi ty.'],
@@ -30,7 +30,7 @@ export function computeProfile(ctx) {
   const doneIds = new Set([...past.filter((r) => verified.has(r.id) || myRes[r.id]).map((r) => r.id)])
   // „Doběhnuto“ = uložený proběhlý závod potvrzený zapsaným výsledkem nebo aktivitou ze Stravy
   const done = past.filter((r) => doneIds.has(r.id))
-  const distOf = (r) => parseKm(myRes[r.id] && myRes[r.id].distance) || verified.get(r.id) || (doneIds.has(r.id) ? km(r) : 0)
+  const distOf = (r) => parseKm(myRes[r.id] && myRes[r.id].distance) || verified.get(r.id) || (doneIds.has(r.id) ? ((ctx.myDist || {})[r.id] || km(r)) : 0)
   const maxConfirmed = Math.max(0, ...past.filter((r) => doneIds.has(r.id)).map(distOf))
   const regions = new Set(done.map((r) => r.region).filter(Boolean))
 

@@ -7,7 +7,7 @@ import {
 } from './data/races'
 import {
   DEMO, currentUser, onAuthChange, signInProvider, signUpEmail, signInEmail, resetPassword, signOut,
-  loadSaved, setSaved, setPendingSave, takePendingSave, RECOVERY, updatePassword, loadResults, saveResult,
+  loadSaved, setSaved, loadSavedDist, setSavedDist, setPendingSave, takePendingSave, RECOVERY, updatePassword, loadResults, saveResult,
 } from './lib/auth'
 import { downloadIcs } from './lib/ics'
 import MapView from './components/MapView'
@@ -16,6 +16,7 @@ import MyResult from './components/MyResult'
 import Training from './components/Training'
 import Featured, { RECOMMENDED, ForYou, FORYOU } from './components/Featured'
 import Profile from './components/Profile'
+import TrackPick from './components/TrackPick'
 import { recommend } from './lib/recommend'
 import { BlogList, BlogPost } from './components/Blog'
 import { supabase } from './lib/auth'
@@ -188,6 +189,8 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [saved, setSavedState] = useState([])
   const [myRes, setMyRes] = useState({})
+  const [myDist, setMyDist] = useState({})
+  const putDist = (id, km) => { const all = { ...myDist }; if (km) all[id] = km; else delete all[id]; setMyDist(all); if (user) setSavedDist(user, id, km || null, all) }
   async function putResult(raceId, v) {
     const all = { ...myRes }; if (v) all[raceId] = v; else delete all[raceId]
     setMyRes(all)
@@ -199,6 +202,7 @@ export default function App() {
     setUser(u)
     loadResults(u).then(setMyRes)
     let list = await loadSaved(u)
+    loadSavedDist(u).then(setMyDist)
     const p = takePendingSave() || auth.pending
     if (p && !list.includes(p)) { list = [...list, p]; await setSaved(u, p, true, list) }
     setSavedState(list)
@@ -554,7 +558,7 @@ export default function App() {
         {!isMuj && !mob && !routed && filterPanel}
 
         <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: mob ? 12 : 18 }}>
-          {routed ? (blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} />
+          {routed ? (blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} myDist={myDist} onDist={putDist} />
             : pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
             : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} /></RaceDetail>
             : <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}><p style={{ margin: '0 0 14px', fontSize: 17 }}>{ver ? tr('Tenhle závod jsme nenašli – možná byl smazán.') : tr('Načítám…')}</p><button className="btn" onClick={() => go('/')}>{tr('Zpět na závody')}</button></div>
@@ -635,7 +639,7 @@ export default function App() {
             </div>
           )}
 
-          {isMuj && <Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} today={TODAY} go={go} summary={mujSummary}
+          {isMuj && <Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary}
             onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} />}
           {isMuj && <ForYou list={forYou} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} title={tr('Doporučeno do tvého kalendáře')} />}
           {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',sans-serif" }}>{tr('Můj kalendář')}</h2>}
@@ -658,6 +662,7 @@ export default function App() {
                   {head && <h2 className="wkhead">{wl.label}<span>{res.filter((x) => weekLabel(x.from).key === wl.key).length}</span></h2>}
                   {mHead && <h2 className="wkhead">{isPast(r) ? tr('Moje výsledky') : tr('Nadcházející závody')}<span>{res.filter((x) => isPast(x) === isPast(r)).length}</span></h2>}
                   <RaceCard r={r} km={kmOf(r)} loc={home.name} saved={!!user && saved.includes(r.id)} onSave={() => toggleSave(r.id)} mob={mob} {...cardProps(r)} />
+                  {isMuj && !isPast(r) && r.tracks.length > 1 && <TrackPick r={r} value={myDist[r.id]} onPick={(km) => putDist(r.id, km)} />}
                   {isMuj && isPast(r) && <MyResult key={'res-' + r.id + (myRes[r.id] ? '1' : '0')} r={r} value={myRes[r.id]} onSave={(v) => putResult(r.id, v)} />}
                 </div>
               })}

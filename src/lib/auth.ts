@@ -111,6 +111,19 @@ export async function setSaved(u: AppUser, raceId: string, on: boolean, all: str
   else await supabase.from('saved_races').delete().eq('user_id', u.id).eq('race_id', raceId)
 }
 
+/* ---- Zvolená trať u uloženého závodu (km) ---- */
+const LS_DIST = 'startovka.dist.'
+export async function loadSavedDist(u: AppUser): Promise<Record<string, number>> {
+  if (!supabase) return ls<Record<string, number>>(LS_DIST + u.email, {})
+  const { data, error } = await supabase.from('saved_races').select('race_id,distance').not('distance', 'is', null)
+  if (error) { console.warn(error); return {} }
+  const m: Record<string, number> = {}; (data || []).forEach((r: { race_id: string; distance: number }) => { m[r.race_id] = Number(r.distance) }); return m
+}
+export async function setSavedDist(u: AppUser, raceId: string, km: number | null, all: Record<string, number>) {
+  if (!supabase) { lsSet(LS_DIST + u.email, all); return }
+  await supabase.from('saved_races').update({ distance: km }).eq('user_id', u.id).eq('race_id', raceId)
+}
+
 function czError(m: string): string {
   if (/invalid login credentials/i.test(m)) return 'Nesprávný e-mail nebo heslo. Pokud si heslo nepamatuješ, klikni níž na „Zapomenuté heslo“.'
   if (/same.*password|different from the old/i.test(m)) return 'Nové heslo musí být jiné než to staré.'
