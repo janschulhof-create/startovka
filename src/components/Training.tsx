@@ -10,15 +10,35 @@ const H = { margin: '0 0 10px', fontFamily: "'Space Grotesk', sans-serif", fontS
 const DOWS = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so']
 const STRAVA = '#FC5200'
 
-/** Ukázková data – aby si člověk mohl Můj trénink prohlédnout bez Stravy. */
+/** Ukázkový trénink – vymyšlená, ale „lidská“ data (různé týdny, výpadky, závody), aby si člověk mohl Můj trénink prohlédnout bez Stravy. */
 function demoActs() {
+  // deterministický generátor: stejný den = stejná data
+  const rnd = (n) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296 }
   const out = [], now = new Date(); let id = 1
-  for (let d = 150; d >= 1; d--) {
-    const t = new Date(now.getTime() - d * 864e5), dow = t.getDay()
-    if (![2, 4, 6, 0].includes(dow)) continue
-    const grow = 1 + (150 - d) / 400, km = (dow === 0 ? 13 : dow === 4 ? 8 : 6.5) * grow * (0.9 + ((d * 37) % 20) / 100)
-    const pace = d === 40 ? 272 : dow === 4 ? 285 : 335
-    out.push({ id: id++, start_date_local: t.toISOString().slice(0, 10) + 'T07:00:00', distance: km * 1000, moving_time: km * pace, elev_gain: 40 + (d % 5) * 30, workout_type: d === 40 ? 1 : null, name: d === 40 ? 'Závod 10 km' : 'Běh', sport_type: 'Run' })
+  const today = Math.floor(now.getTime() / 864e5)
+  // charakter týdne podle toho, kolik týdnů zpátky je (0 = tento týden)
+  const WEEK = { 2: 0.55, 5: 1.25, 7: 0.15, 8: 0.7, 11: 0, 12: 0.6, 14: 1.2, 16: 0.45 }
+  // pravděpodobnost běhu podle dne v týdnu (ne, po … so)
+  const P = [0.9, 0.12, 0.8, 0.3, 0.75, 0.1, 0.55]
+  for (let d = 126; d >= 1; d--) {
+    const day = today - d, t = new Date(day * 864e5), dow = t.getUTCDay(), wk = Math.floor(d / 7)
+    const f = WEEK[wk] ?? (0.8 + rnd(wk * 101) * 0.45)
+    const grow = 0.85 + (126 - d) / 126 * 0.3
+    let km, pace, name = 'Běh', type = null, elev
+    if (d === 38) { km = 21.1; pace = 287; name = 'Půlmaraton'; type = 1; elev = 95 }
+    else if (d === 82) { km = 10; pace = 279; name = 'Závod 10 km'; type = 1; elev = 40 }
+    else if (d === 60) { km = 16.4; pace = 372; name = 'Trail s kamarády'; elev = 610 }
+    else {
+      if (f === 0 || rnd(day * 7 + 1) > P[dow] * Math.min(1, f + 0.15)) continue
+      const r = rnd(day * 13 + 5)
+      if (dow === 0) { km = (11 + r * 9) * f * grow; pace = 330 + r * 25; name = km > 16 ? 'Dlouhý běh' : 'Nedělní běh' }
+      else if (dow === 4 && r > 0.35) { km = (6 + r * 5) * Math.max(0.7, f); pace = 272 + r * 20; name = r > 0.7 ? 'Intervaly 6× 1 km' : 'Tempo' }
+      else { km = (4.5 + r * 6) * Math.max(0.6, f) * grow; pace = 318 + r * 45; name = r < 0.15 ? 'Lehký výklus' : 'Běh' }
+      km = Math.max(3, Math.round(km * 10) / 10)
+      elev = Math.round(15 + rnd(day * 3) ** 2 * (km * 22))
+    }
+    const hh = [6, 7, 12, 17, 18, 19][Math.floor(rnd(day * 17) * 6)], mm = Math.floor(rnd(day * 19) * 60)
+    out.push({ id: id++, start_date_local: t.toISOString().slice(0, 10) + 'T' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':00', distance: km * 1000, moving_time: Math.round(km * pace), elev_gain: elev, workout_type: type, name, sport_type: 'Run' })
   }
   return out
 }
@@ -101,11 +121,11 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
   const head = (
     <div style={{ ...BOX, background: '#15171A', color: '#fff', border: 0, display: 'flex', flexWrap: 'wrap', gap: 14, justifyContent: 'space-between', alignItems: 'center' }}>
       <div>
-        <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 28 }}>{tr('Můj trénink')}</h1>
-        <p style={{ margin: '4px 0 0', color: '#C9CCD1', fontSize: 14 }}>{demo ? tr('Ukázka na vymyšlených datech') : st.connected ? tr('Strava: ') + (st.name || tr('propojeno')) + (st.lastSync ? ' · ' + tr('aktualizováno ') + new Date(st.lastSync).toLocaleString(getLang() === 'en' ? 'en-GB' : 'cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') : tr('Propoj Stravu a uvidíš svoji formu a plán na příští týden.')}</p>
+        <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 28 }}>{demo ? tr('Ukázkový trénink') : tr('Můj trénink')}</h1>
+        <p style={{ margin: '4px 0 0', color: '#C9CCD1', fontSize: 14 }}>{demo ? tr('Vymyšlená data – takhle bude vypadat tvůj trénink po propojení Stravy') : st.connected ? tr('Strava: ') + (st.name || tr('propojeno')) + (st.lastSync ? ' · ' + tr('aktualizováno ') + new Date(st.lastSync).toLocaleString(getLang() === 'en' ? 'en-GB' : 'cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') : tr('Propoj Stravu a uvidíš svoji formu a plán na příští týden.')}</p>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {demo && <button className="act" onClick={() => setDemo(false)}>{tr('Zavřít ukázku')}</button>}
+        {demo && <button className="act" onClick={() => setDemo(false)}>{tr('Zavřít ukázkový trénink')}</button>}
         {!demo && st.connected && <><button className="act" disabled={!!busy} onClick={() => sync()}>{busy === 'sync' ? tr('Stahuji…') : tr('Aktualizovat ze Stravy')}</button><button className="act" disabled={!!busy} onClick={disconnect}>{tr('Odpojit')}</button></>}
       </div>
     </div>
@@ -114,7 +134,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
   if (!user && !demo) return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>{head}
       <div style={BOX}><p style={{ margin: '0 0 14px', fontSize: 15, lineHeight: 1.6 }}>{tr('Pro napojení Stravy se nejdřív přihlas. Pak uvidíš svůj týdenní objem, formu, odhad výkonnosti a doporučený trénink.')}</p>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><button className="btn" onClick={() => openAuth('login')}>{tr('Přihlásit se')}</button><button className="ghost" onClick={() => setDemo(true)}>{tr('Ukázat ukázku')}</button></div></div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><button className="btn" onClick={() => openAuth('login')}>{tr('Přihlásit se')}</button><button className="ghost" onClick={() => setDemo(true)}>{tr('Ukázkový trénink')}</button></div></div>
     </section>)
 
   return (
@@ -132,7 +152,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
           </ul>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <button className="btn" disabled={!!busy} onClick={connect} style={{ background: STRAVA, borderColor: STRAVA }}>{busy === 'connect' ? tr('Přesměrovávám…') : tr('Propojit se Stravou')}</button>
-            <button className="ghost" onClick={() => setDemo(true)}>{tr('Nejdřív ukázku')}</button>
+            <button className="ghost" onClick={() => setDemo(true)}>{tr('Nejdřív ukázkový trénink')}</button>
           </div>
         </div>
       )}
