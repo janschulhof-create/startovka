@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { applyFixes } from './fixes'
 import { tr } from '../lib/i18n'
 // @ts-nocheck
 /* Data a pomocné funkce – převzato z prototypu (stav 17. 11. 2026) */
@@ -806,5 +807,9 @@ function hasFlag(r,id){if(id==='kids')return r.kids;var j=r.flags.join(' ');if(i
 function fmtKm(v){return String(v).replace('.',',');}
 function hasReg(r){return !!(r.links&&r.links.reg);}
 
+
+// MČR veteránů v běhu do vrchu + veřejný závod (TJ Maratonstav Úpice, 1. 12. 2026)
+RACES.push(R({id:'ms-mcr-veteranu-vrch-janske-lazne-2027',name:'MČR veteránů v běhu do vrchu (+ veřejný závod)',from:'2027-08-08',place:'Janské Lázně',region:'Královéhradecký',lat:50.631,lon:15.780,surface:'vrch',tracks:[],status:'oficialni',plat:[],links:{},src:[['TJ Maratonstav Úpice','https://www.maratonstav.cz/zavody/mcr-veteranu-v-behu-do-vrchu-na-klasicke-trati/52']],web:'https://www.maratonstav.cz/zavody/mcr-veteranu-v-behu-do-vrchu-na-klasicke-trati/52',webOwn:true,note:'Klasická trať. Propozice zatím nejsou zveřejněné.'}));
+applyFixes(RACES);
 
 export {resultLink,RACES,HOME,MON,DOW,DISTS,SURFS,SURFLAB,TERR,FLAGS,SERIES,PLATS,STATUS,RADII,KRAJE,KMP,TERRLAB,PAGE,regionLabel,roadKm,terrainOf,hasFlag,fmtKm,hasReg};

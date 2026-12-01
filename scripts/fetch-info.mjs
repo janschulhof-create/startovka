@@ -20,6 +20,10 @@ if (SB && SBK) {
     applyFeed(RACES, await get('race_feed?select=id,data&limit=5000'))
     let a = 0
     for (const r of RACES) if (r.feedAlias && map[r.feedAlias] && !map[r.id]) { map[r.id] = map[r.feedAlias]; a++ }
+    const tmpX = path.join('node_modules', '.cache', 'info.fixes.mjs')
+    await build({ entryPoints: ['src/data/fixes.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpX, logLevel: 'silent' })
+    const { NO_DESC } = await import(path.resolve(tmpX) + '?t=' + Date.now())
+    for (const id of NO_DESC) delete map[id]
     console.log('fetch-info: přiřazeno přes alias ' + a)
   } catch (e) { console.log('fetch-info: chyba – ' + e.message) }
 }

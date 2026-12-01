@@ -4,6 +4,8 @@
 // - nový závod: přidá se, pokud už ho nemáme z jiného zdroje (stejné datum + podobný název/místo)
 // Používá se v aplikaci i v prerenderu (stejná logika = stejné stránky pro Google).
 
+import { applyFixes, HIDE } from '../data/fixes'
+
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(beh|run|zavod|memorial|rocnik|\d+)\b/g, ' ').replace(/\s+/g, ' ').trim()
 const toks = (s) => new Set(norm(s).split(' ').filter((w) => w.length > 2))
 function similar(a, b) {
@@ -30,6 +32,7 @@ export function applyFeed(races, rows) {
   const byId = new Map(races.map((r) => [r.id, r]))
   for (const row of rows || []) {
     const d = row.data || {}
+    if (HIDE.has(row.id)) continue
     if (!d.name || !d.from) continue // jen souřadnice ze seedování
     const old = byId.get(row.id)
     if (old) {
@@ -45,5 +48,6 @@ export function applyFeed(races, rows) {
     const r = feedToRace(row.id, d)
     races.push(r); byId.set(r.id, r); n++
   }
+  applyFixes(races) // ruční opravy od pořadatelů mají přednost
   return n
 }
