@@ -24,6 +24,15 @@ export const PATCH = {
   'rl-vanocni-vecerni-beh-libeznice': { start: '19:00', venue: 'ZŠ Líbeznice', note: 'Registrace od 18:00 v ZŠ Líbeznice.' },
   // Winter TRAIL Halenkovice (pořadatel 30. 11.): tratě 5, 13 a 21 km
   'cb-winter-trail-2026-2027': { tracks: [[21.1, null], [13, null], [5, null]] },
+  // --- Ověřeno na webech pořadatelů 3. 12. 2026 (vlna oslovení leden–únor) ---
+  'rl-novorocni-pulmaraton-brno': { start: '13:00', tracks: [[21, null], [10, null]], venue: 'Brno-Pisárky, za pavilonem Anthropos', lat: 49.1905, lon: 16.5781, note: 'Elektronická registrace je uzavřená, přihlášky na místě od 12:00. Startovné dobrovolné.' },
+  'sn-bezrucak': { start: '11:00', venue: 'ZŠ Akademika Heyrovského', note: 'Prezentace 8:30–10:15, přihlášky jen online (kapacita 300).' },
+  'rl-poricanske-jelito': { start: '11:00', venue: 'Park před sokolovnou', lat: 50.1076847, lon: 14.9144281, note: '10 km startuje v 11:00, 5 km v 11:18, dětské závody od 8:45.', links: { reg: ['nazavody.cz', 'https://www.nazavody.cz/zavod/758-poricanske-jelito-2027/'] } },
+  'rl-lipno-ice-marathon': { start: '10:30', tracks: [[42, null], [22, null], [10, null]], venue: 'Pláž kempu Jestřábí I.', lat: 48.7345584, lon: 14.097163, links: { reg: ['icemarathon.cz', 'https://www.icemarathon.cz/cs/registrace'] } },
+  'rl-orlicky-maraton': { to: '2027-02-07', start: null, tracks: [[40, null], [20, null], [10, null]], venue: 'Šerlišské sedlo (start), Deštné v O. h.', lat: 50.3226, lon: 16.3833, note: 'So 6. 2.: dětské závody 10:00, 20 km 12:30, štafety 17:00. Ne 7. 2.: 40 km 10:30, 20 km 10:45, 10 km 11:00. Na Šerlichu se neparkuje – kyvadlová doprava z Deštného.', links: { reg: ['sport-base.eu', 'https://sport-base.eu/competitions/slavia-maraton-27/register'] } },
+  'rl-valentynsky-beh-hradec-kralove': { start: '11:00', venue: 'Tylovo nábřeží', lat: 50.2087, lon: 15.8306, note: 'Rodinný běh 9:30, hlavní start 11:00. Prezentace 8:00–10:15.', links: { reg: ['reg-sportvisio.cz', 'https://reg-sportvisio.cz/reg/?id_zavod=1531&id_nadserie=0'] } },
+  't3-panorkros-plzen-2027-02-20': { start: '11:00', lat: 49.706284, lon: 13.320177, note: 'Muži 10 km, ženy a mládež 5 km.', links: { reg: ['nazavody.cz', 'https://www.nazavody.cz/zavod/906-panorkros/'] } },
+
 }
 
 /** Aplikuje opravy na pole závodů (na místě). Volá se po sestavení seznamu i po každém sloučení s noční synchronizací. */
