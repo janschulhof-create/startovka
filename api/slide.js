@@ -1,6 +1,7 @@
 // Rundar – generátor grafiky na sociální sítě (1080×1350 JPEG) z dat v tabulce social_posts.
 // Použití: /api/slide?id=<social_posts.id>&i=<číslo snímku od 1>   (alias /social-img/<id>/<i>.jpg)
 // Pro náhled bez databáze: /api/slide?spec=<URL-encoded JSON jednoho snímku>&i=1&n=1
+// Široký obrázek pro blog / náhled odkazu (1200×630) z 1. snímku: /social-img/<id>/cover.jpg
 // Typy snímků: cover {kicker,title,accent,sub} · race {n,day,name,place,tag,chips[],hook} · list {title,rows:[[název,popis]]} · cta {title,accent,sub,url} · text {kicker,title,body}
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
@@ -67,6 +68,27 @@ function slide(s, i, n) {
   return h('div', { width: W, height: H, background: C.bg, color: '#fff', fontFamily: 'Inter, InterX', position: 'relative' }, body, foot(s.foot, i, n))
 }
 
+// Široká obálka 1200×630 (blog, náhled odkazu) – stejný obsah jako titulní snímek, rozvržení na šířku
+const WW = 1200, WH = 630
+function wide(s) {
+  const lines = (s.title || s.name || '').split('\n').filter(Boolean)
+  const count = lines.length + (s.accent ? 1 : 0)
+  const size = count >= 3 ? 76 : count === 2 ? 92 : 104
+  return h('div', { width: WW, height: WH, background: C.bg, color: '#fff', fontFamily: 'Inter, InterX', position: 'relative', flexDirection: 'column', padding: '56px 64px' },
+    logo(),
+    h('div', { flexDirection: 'column', marginTop: 'auto', marginBottom: 'auto' },
+      s.kicker ? txt({ fontSize: 28, color: C.or2, fontWeight: 600, marginBottom: 12 }, s.kicker) : null,
+      h('div', { flexDirection: 'column', fontFamily: 'SG, SGX', fontWeight: 700, fontSize: size, lineHeight: 0.98, color: '#fff', letterSpacing: -2 },
+        ...lines.map((l) => txt({}, l)), s.accent ? txt({ color: C.or2 }, s.accent) : null),
+      s.sub ? txt({ fontSize: 28, color: C.soft, marginTop: 22, lineHeight: 1.3, maxWidth: 1000 }, s.sub) : null),
+    h('div', { position: 'absolute', right: 64, bottom: 44, fontSize: 22, color: C.mute }, txt({}, 'www.rundar.run')))
+}
+export async function renderWide(spec, origin) {
+  const svg = await satori(wide(spec), { width: WW, height: WH, fonts: await fonts(origin) })
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: WW } }).render()
+  return jpeg.encode({ data: png.pixels, width: png.width, height: png.height }, 88).data
+}
+
 export async function render(spec, i, n, origin) {
   const svg = await satori(slide(spec, i, n), { width: W, height: H, fonts: await fonts(origin) })
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render()
@@ -85,6 +107,12 @@ export default async function handler(req, res) {
       const rows = r.ok ? await r.json() : []
       if (!rows.length) return res.status(404).send('Nenalezeno')
       slides = rows[0].slides
+    }
+    if (String(q.i) === 'cover') {
+      const buf = await renderWide(slides[0], origin)
+      res.setHeader('Content-Type', 'image/jpeg')
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800')
+      return res.status(200).send(Buffer.from(buf))
     }
     const i = Math.max(1, Math.min(slides.length, parseInt(String(q.i || '1').replace(/\D/g, '')) || 1))
     const buf = await render(slides[i - 1], i, q.spec ? 1 : slides.length, origin)
