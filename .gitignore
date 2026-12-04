@@ -25,4 +25,5 @@ dist-ssr
 
 # generované při buildu (popisy závodů)
 src/data/info-ids.gen.json
+src/data/fixes-db.gen.json
 public/info.json
