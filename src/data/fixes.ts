@@ -35,13 +35,16 @@ export const PATCH = {
 
 }
 
-// Opravy zapsané do databáze (tabulka race_fixes – zapisuje je automatické zpracování pošty). Ruční PATCH výše má přednost.
+// Opravy zapsané do databáze (tabulka race_fixes – zapisuje je automatické zpracování pošty). Jsou novější, proto přepíší stejná pole z PATCH výše.
 import DB from './fixes-db.gen.json'
 for (const f of DB || []) {
   if (!f || !f.race_id) continue
   if (f.hide) HIDE.add(f.race_id)
   if (f.no_desc) NO_DESC.add(f.race_id)
-  if (f.patch && Object.keys(f.patch).length && !PATCH[f.race_id]) PATCH[f.race_id] = f.patch
+  if (f.patch && Object.keys(f.patch).length) {
+    const old = PATCH[f.race_id] || {}
+    PATCH[f.race_id] = { ...old, ...f.patch, ...(old.links || f.patch.links ? { links: { ...(old.links || {}), ...(f.patch.links || {}) } } : {}) }
+  }
 }
 
 /** Aplikuje opravy na pole závodů (na místě). Volá se po sestavení seznamu i po každém sloučení s noční synchronizací. */
