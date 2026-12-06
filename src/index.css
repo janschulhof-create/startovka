@@ -212,11 +212,6 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .feat-img{position:relative;aspect-ratio:16/9;background:#2E3238 center/cover no-repeat}
 .feat-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .feat-img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 40%,rgba(0,0,0,0) 65%,rgba(0,0,0,.45) 100%)}
-.feat-art{overflow:hidden}
-.feat-art::before{content:'';position:absolute;right:-18%;top:-30%;width:75%;aspect-ratio:1;border-radius:50%;border:22px solid rgba(255,255,255,.10);box-shadow:0 0 0 38px rgba(255,255,255,.05)}
-.feat-art-txt{position:absolute;z-index:1;right:14px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:#fff}
-.feat-art-txt b{font:700 26px/1 'Space Grotesk',SGFB,sans-serif;letter-spacing:-.5px}
-.feat-art-txt i{font:600 12px Inter,InterFB,sans-serif;font-style:normal;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
 .feat-badge{position:absolute;z-index:1;top:10px;left:10px;background:#C2410C;color:#fff;font:600 12px Inter,InterFB,sans-serif;padding:5px 10px;border-radius:999px}
 .feat-date{position:absolute;z-index:1;bottom:10px;left:12px;color:#fff;font:700 18px 'Space Grotesk',SGFB,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .feat-body{padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px}
