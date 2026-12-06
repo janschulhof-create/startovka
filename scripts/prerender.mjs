@@ -134,12 +134,12 @@ console.log('prerender: ' + n + ' závodů, sitemap ' + urls.length + ' adres')
 {
   const src = fs.readFileSync('src/components/Featured.tsx', 'utf8')
   const block = src.slice(src.indexOf('export const FEATURED'), src.indexOf('export const RECOMMENDED'))
-  const items = [...block.matchAll(/id: '([^']+)'[^\n]*?img: '([^']+)'/g)].map((m) => ({ id: m[1], img: m[2] }))
+  const items = [...block.matchAll(/\{ id: '([^']+)'[^\n]*/g)].map((m) => ({ id: m[1], img: (m[0].match(/img: '([^']+)'/) || [])[1] }))
   const byId = new Map(RACES.map((r) => [r.id, r]))
   const first = items.find((f) => { const r = byId.get(f.id); return r && (r.to || r.from) >= today })
   const ip = path.join(DIST, 'index.html')
   let h = fs.readFileSync(ip, 'utf8')
-  if (first) {
+  if (first && first.img) {
     const b = first.img.replace('.jpg', '')
     h = h.replace(/<link rel="preload" data-home[^>]*>/, `<link rel="preload" data-home as="image" href="${b}-800.webp" imagesrcset="${b}-480.webp 480w, ${b}-800.webp 800w" imagesizes="(max-width: 700px) 85vw, 400px" fetchpriority="high" />`)
   } else h = h.replace(/\s*<link rel="preload" data-home[^>]*>/, '')

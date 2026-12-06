@@ -8,7 +8,17 @@ export const FEATURED = [
   { id: 'js-winter-skyrace', hook: 'Zimní skyrace přes vrchol Ještědu', img: '/featured/jested-winter-skyrace.jpg', pos: '50% 35%' },
   { id: 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13', name: 'Trailová Závist', place: 'Zvole u Prahy', hook: 'Zimní trail jižně od Prahy', img: '/featured/trailova-zavist.jpg', pos: '50% 62%' },
   { id: 'cb-silvestrovsky-beh-okolo-3-prehrad-2026', name: 'Silvestrovský běh okolo 3 přehrad', place: 'Jablonec nad Nisou', hook: 'Silvestrovská pětka kolem jabloneckých přehrad', img: '/featured/silvestr-3-prehrady.jpg', pos: '50% 45%' },
+  // bez fotky = grafická karta (fotku lze doplnit, až ji pořadatel pošle)
+  { id: 'rl-novorocni-pulmaraton-brno', name: 'Novoroční půlmaraton Brno', place: 'Brno-Pisárky', hook: 'Začni rok půlmaratonem nebo desítkou', art: 'silnice' },
+  { id: 'rl-poricanske-jelito', hook: 'Zimní desítka s jelitem v cíli', art: 'smiseny' },
+  { id: 'rl-lipno-ice-marathon', hook: 'Maraton po zamrzlém Lipně', art: 'led' },
 ]
+const ART = {
+  silnice: ['#7C2D12', '#C2410C', 'Silnice'],
+  smiseny: ['#14532D', '#15803D', 'Silnice a terén'],
+  trail: ['#1E3A8A', '#2563EB', 'Trail'],
+  led: ['#0C4A6E', '#0EA5E9', 'Po ledu'],
+}
 
 // Odznak „TOP“ v seznamu: horní trojice + ruční výběr zajímavých závodů (pestrý mix termínů, krajů a typů)
 export const RECOMMENDED = new Set([...FEATURED.map((f) => f.id),
@@ -47,8 +57,9 @@ export default function Featured({ races, today, kmOf, go, mob }) {
           return (
             <article key={r.id} className="feat-card">
               <a href={href} onClick={(e) => { e.preventDefault(); go(href) }} className="feat-link">
-                <div className="feat-img">
-                  <img className="feat-pic" src={f.img.replace('.jpg', '-800.webp')} srcSet={f.img.replace('.jpg', '-480.webp') + ' 480w, ' + f.img.replace('.jpg', '-800.webp') + ' 800w'} sizes="(max-width: 700px) 85vw, 400px" width="800" height="450" alt="" decoding="async" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'low'} />
+                <div className={f.img ? 'feat-img' : 'feat-img feat-art'} style={f.img ? undefined : { background: 'linear-gradient(135deg,' + ART[f.art || 'silnice'][0] + ',' + ART[f.art || 'silnice'][1] + ')' }}>
+                  {f.img ? <img className="feat-pic" src={f.img.replace('.jpg', '-800.webp')} srcSet={f.img.replace('.jpg', '-480.webp') + ' 480w, ' + f.img.replace('.jpg', '-800.webp') + ' 800w'} sizes="(max-width: 700px) 85vw, 400px" width="800" height="450" alt="" decoding="async" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'low'} />
+                    : <span className="feat-art-txt" aria-hidden="true"><b>{r.tracks.length ? r.tracks.slice(0, 3).map((t) => fmtKm(t[0])).join(' / ') + ' km' : ''}</b><i>{tr(ART[f.art || 'silnice'][2])}</i></span>}
                   <span className="feat-badge">★ TOP</span>
                   <span className="feat-date">{when(r)}</span>
                 </div>
