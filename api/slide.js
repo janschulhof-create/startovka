@@ -84,7 +84,7 @@ function story(s) {
   return h('div', { width: W, height: SH, background: C.bg, color: '#fff', fontFamily: 'Inter, InterX', position: 'relative', flexDirection: 'column' },
     h('div', { position: 'absolute', left: 0, top: 230, width: W, height: 1270, flexDirection: 'column', justifyContent: 'center' }, bodyOf(s, true)),
     h('div', { position: 'absolute', left: 70, right: 70, bottom: 400, justifyContent: 'center' },
-      txt({ border: '3px solid ' + C.or2, color: '#fff', borderRadius: 999, padding: '18px 34px', fontSize: 32, fontWeight: 600 }, cta + ' ↓')))
+      txt({ border: '3px solid ' + C.or2, color: '#fff', borderRadius: 999, padding: '18px 34px', fontSize: 32, fontWeight: 600 }, cta + (s.noArrow ? '' : ' ↓'))))
 }
 export async function renderStory(spec, origin) {
   const svg = await satori(story(spec), { width: W, height: SH, fonts: await fonts(origin) })
