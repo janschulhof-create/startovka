@@ -135,12 +135,18 @@ export default function App() {
   useEffect(() => { const m = window.matchMedia(MQ); const f = () => setMob(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   const [sheet, setSheet] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
+  const [editRow, setEditRow] = useState(null) // vlastní přidaný závod k úpravě
   const [ver, setVer] = useState(0)
+  const putRace = (r) => { const i = RACES.findIndex((x) => x.id === r.id); if (i >= 0) RACES[i] = r; else RACES.push(r); setVer((v) => v + 1) }
+  const dropRace = (id) => { const i = RACES.findIndex((x) => x.id === id); if (i >= 0) { RACES.splice(i, 1); setVer((v) => v + 1) } if (raceId === id) go('/') }
   const addRaces = (list) => { let n = 0; list.forEach((r) => { if (!RACES.some((x) => x.id === r.id)) { RACES.push(r); n++ } }); if (n) setVer((v) => v + 1) }
   useEffect(() => {
     if (!supabase) return
-    supabase.from('user_races').select('*').gte('date_from', RES_FROM).limit(2000).then(({ data }) => { if (data) addRaces(data.map(rowToRace)) })
-    supabase.from('race_feed').select('id,data').gte('data->>from', RES_FROM).limit(5000).then(({ data }) => { if (data && applyFeed(RACES, data)) setVer((v) => v + 1) })
+    // nejdřív závody od běžců, pak termínovka ČAS – ta pozná stejný závod a nepřidá ho podruhé
+    Promise.all([
+      supabase.from('user_races').select('*').eq('hidden', false).gte('date_from', RES_FROM).limit(2000),
+      supabase.from('race_feed').select('id,data').gte('data->>from', RES_FROM).limit(5000),
+    ]).then(([u, f]) => { if (u.data) addRaces(u.data.map(rowToRace)); if (f.data && applyFeed(RACES, f.data)) setVer((v) => v + 1) })
   }, [])
   // ---- adresy (stránka závodu, statické stránky) ----
   const [path, setPath] = useState(() => (typeof location !== 'undefined' ? location.pathname : '/'))
@@ -160,7 +166,7 @@ export default function App() {
     else if (!pageKind && !blogSlug) document.title = tr('Rundar – běžecké závody v Česku')
   }, [routeRace, pageKind])
   const nearbyOf = (r) => RACES.filter((x) => x.id !== r.id && !isPast(x) && !(x.user && x.reported >= 3)).map((x) => [x, kmFrom(r, x)]).filter((a) => a[1] <= 40).sort((a, b) => a[0].from.localeCompare(b[0].from)).slice(0, 6).map((a) => a[0])
-  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r) })
+  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [sheet])
   const home = useMemo(() => geo ? { name: 'tvoje poloha (u ' + geo.near + ')', short: geo.near, lat: geo.lat, lon: geo.lon, found: true, geo: true } : findPlace(loc), [loc, geo])
   useEffect(() => {
@@ -647,7 +653,7 @@ export default function App() {
             </div>
           )}
 
-          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary}
+          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary} mine={RACES.filter((r) => r.submitter && user && r.submitter === user.id)} onEdit={(r) => setEditRow(r.row)}
             onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} /></Suspense>}
           {isMuj && <ForYou list={forYou} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} title={tr('Doporučeno do tvého kalendáře')} />}
           {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Můj kalendář')}</h2>}
@@ -723,7 +729,8 @@ export default function App() {
 
       {report && <ReportModal race={report === 'msg' ? null : report} onClose={() => setReport(null)} />}
       {toastMsg && <div role="status" style={{ position: 'fixed', left: '50%', bottom: mob ? 84 : 28, transform: 'translateX(-50%)', background: '#15171A', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 90, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}>{toastMsg}</div>}
-      {addOpen && <Suspense fallback={null}><AddRace onClose={() => setAddOpen(false)} onAdded={(r) => addRaces([r])} placeNames={PLACE_NAMES} cities={CITIES} user={user} /></Suspense>}
+      {addOpen && <Suspense fallback={null}><AddRace onClose={() => setAddOpen(false)} onAdded={putRace} placeNames={PLACE_NAMES} cities={CITIES} user={user} onLogin={() => { setAddOpen(false); openAuth('login') }} /></Suspense>}
+      {editRow && <Suspense fallback={null}><AddRace key={editRow.id} edit={editRow} onClose={() => setEditRow(null)} onAdded={putRace} onDeleted={(id) => { dropRace(id); toast(tr('Závod je smazaný.')) }} placeNames={PLACE_NAMES} cities={CITIES} user={user} /></Suspense>}
 
       {auth.open && (
         <div onClick={(e) => { if (e.target === e.currentTarget) closeAuth() }} style={{ position: 'fixed', inset: 0, background: 'rgba(21,23,26,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 }}>
@@ -772,7 +779,7 @@ function RaceSources({ src }) {
   )
 }
 
-function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, initOpen = false }) {
+function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, initOpen = false }) {
   const [open, setOpen] = useState(initOpen)
   const info = useInfo(r.id)
   // popis závodu: v seznamu 2 řádky (místo je rezervované předem), na stránce závodu celý i se zdrojem
@@ -863,7 +870,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
               <a href={gcal} target="_blank" rel="noopener">{tr('Google')}</a>
               <button onClick={() => downloadIcs([r], r.id + '.ics', r.name)}>Apple / Outlook</button>
             </div>
-            <div className="mlinks"><button onClick={onShare}>{tr('Sdílet')}</button><button onClick={onReport}>{tr('Nahlásit chybu')}</button></div>
+            <div className="mlinks"><button onClick={onShare}>{tr('Sdílet')}</button>{onEdit ? <button onClick={onEdit}>{tr('Upravit závod')}</button> : <button onClick={onReport}>{tr('Nahlásit chybu')}</button>}</div>
             {initOpen && <RaceSources src={r.src} />}
           </div>
         )}
@@ -947,7 +954,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
         {past && r.webOwn && !initOpen && <a className="srcl" href={r.web} target="_blank" rel="noopener">{tr('Web závodu')}</a>}
         {!r.webOwn && <span className="srcl" style={{ textAlign: 'right' }}>{tr('web pořadatele zatím nemáme')}</span>}
         <button className={saved ? 'ghost saved' : 'ghost'} aria-pressed={saved} onClick={onSave} style={{ minHeight: 36, fontSize: 13 }}>{saved ? tr('♥ V mém kalendáři') : tr('♡ Uložit závod')}</button>
-        <span style={{ display: 'flex', gap: 10 }}><button className="linkbtn" onClick={onShare} style={{ fontSize: 13 }}>{tr('Sdílet')}</button><button className="linkbtn" onClick={onReport} style={{ fontSize: 13, color: '#5A5F66' }}>{tr('Nahlásit chybu')}</button></span>
+        <span style={{ display: 'flex', gap: 10 }}><button className="linkbtn" onClick={onShare} style={{ fontSize: 13 }}>{tr('Sdílet')}</button>{onEdit ? <button className="linkbtn" onClick={onEdit} style={{ fontSize: 13 }}>{tr('Upravit závod')}</button> : <button className="linkbtn" onClick={onReport} style={{ fontSize: 13, color: '#5A5F66' }}>{tr('Nahlásit chybu')}</button>}</span>
         {initOpen && <RaceSources src={r.src} />}
       </div>
     </article>

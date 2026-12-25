@@ -10,6 +10,6 @@ export function rowToRace(x) {
     lat: x.lat, lon: x.lon, surface: x.surface || 'neuvedeno', tracks: dists, tracksYear: 2027, start: x.start_time || null, kids: false,
     flags: [], status: 'uzivatel', plat: ['user'], links: { reg: x.reg ? [host(x.reg), x.reg] : null, start: null, res: null },
     src: [['Přidáno běžcem na Rundaru', x.source_url || x.web || '']], web: x.web || x.source_url || '', webOwn: !!x.web, venue: '', fee: '',
-    note: tr('Přidáno automaticky z ') + (x.source_kind === 'pdf' ? 'propozic' : tr('webu závodu')) + tr(' – ověř si údaje u pořadatele.'), user: true,
+    note: tr('Přidáno automaticky z ') + (x.source_kind === 'pdf' ? 'propozic' : tr('webu závodu')) + tr(' – ověř si údaje u pořadatele.'), user: true, submitter: x.submitter || null, row: x,
   }
 }

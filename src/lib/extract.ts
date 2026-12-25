@@ -41,6 +41,18 @@ function findDates(text, today) {
   return res
 }
 
+/** Tratě napsané člověkem: „5, 10, 21,1“ → [5, 10, 21.1]; „2,7“ → [2.7]; „5,10“ → [5, 10]. */
+export function parseKm(s) {
+  const out = []
+  for (const part of String(s || '').replace(/km/gi, ' ').split(/[;/+]+|,\s+|\s+/)) {
+    const m = part.match(/^(\d{1,3}),(\d{1,3})$/)
+    const dec = m && (m[2].length !== 2 || +m[2] <= +m[1]) // 21,1 · 42,195 · 12,05 = desetinné; 5,10 = dvě tratě
+    const xs = dec ? [m[1] + '.' + m[2]] : part.split(',')
+    for (const x of xs) { const v = parseFloat(x); if (v > 0 && v <= 400 && !out.includes(v)) out.push(v) }
+  }
+  return out.slice(0, 12)
+}
+
 function findDistances(text) {
   const out = []
   for (const m of text.matchAll(/(\d{1,3}(?:[,.]\d{1,3})?)\s?(km|kilometr)/gi)) {
@@ -55,16 +67,19 @@ function findDistances(text) {
 
 function findPlace(text, ldPlace, placeNames) {
   const cands = []
-  const t = ' ' + norm(text).replace(/[^a-z0-9]+/g, ' ') + ' '
-  const kw = [...t.matchAll(/ (misto|start|prezence|kde|areal|sraz|centrum zavodu) /g)].map((m) => m.index)
+  // Text s diakritikou porovnáváme i s háčky a čárkami (jinak se Pecka spletla s Pečkami)
+  const dia = (text.match(/[ěščřžýáíéůúťďň]/gi) || []).length >= 5
+  const low = (x) => (dia ? String(x || '').toLowerCase() : norm(x))
+  const t = ' ' + low(text).replace(/[^\p{L}0-9]+/gu, ' ') + ' '
+  const kw = [...t.matchAll(/ (misto|místo|start|prezence|kde|areal|sraz|centrum zavodu) /g)].map((m) => m.index)
   if (ldPlace) { const lp = norm(ldPlace); const hit = placeNames.filter((p) => lp.includes(norm(p))).sort((a, b) => b.length - a.length)[0]; if (hit) return hit }
-  const ALIAS = { praha: ['praze', 'prahy', 'prahou'], brno: ['brne', 'brna', 'brnem'], plzen: ['plzni', 'plzne'], ostrava: ['ostrave', 'ostravy'] }
+  const ALIAS = { praha: ['praze', 'prahy', 'prahou'], brno: ['brne', 'brně', 'brna', 'brnem'], plzen: ['plzni', 'plzne', 'plzně'], ostrava: ['ostrave', 'ostravě', 'ostravy'] }
   for (const p of placeNames) {
-    const words = norm(p).replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+    const words = low(p).replace(/[^\p{L}0-9]+/gu, ' ').trim().split(' ')
     if (words.join(' ').length < 4) continue
-    const stem = (w) => (w.length > 4 ? w.replace(/[aeiouy]$/, '') : w) + (w.length > 3 ? '[a-z]{0,3}' : '')
-    const alts = [words.map(stem).join(' ')].concat(ALIAS[words.join(' ')] || [])
-    const re = new RegExp(' (?:' + alts.join('|') + ') ', 'g')
+    const stem = (w) => (w.length > 4 ? w.replace(/[aeiouyáéěíóúůý]$/, '') : w) + (w.length > 3 ? '\\p{L}{0,3}' : '')
+    const alts = [words.map(stem).join(' ')].concat(ALIAS[norm(words.join(' '))] || [])
+    const re = new RegExp(' (?:' + alts.join('|') + ') ', 'gu')
     let cnt = 0, near = 0, first = -1
     for (const m of t.matchAll(re)) { cnt++; if (first < 0) first = m.index; if (kw.some((q) => m.index - q >= 0 && m.index - q < 160)) near++; if (cnt > 20) break }
     if (cnt) cands.push({ p, score: near * 3 + Math.min(cnt, 5) + words.join(' ').length / 30 - first / 30000 })

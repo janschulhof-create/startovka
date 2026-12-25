@@ -5,7 +5,7 @@ import { tr } from '../lib/i18n'
 import { supabase } from '../lib/auth'
 import { computeProfile } from '../lib/badges'
 
-export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary }) {
+export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary, mine = [], onEdit }) {
   const [extra, setExtra] = useState({ strava: false, activities: [], added: 0 })
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
@@ -58,6 +58,14 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
         </div>
         <p style={{ margin: 0, fontSize: 13, color: '#9AA0A8' }}>{summary}</p>
       </div>
+      {mine.length > 0 && <section aria-labelledby="mine-h" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <h2 id="mine-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Závody, které jsem přidal(a)')}</h2>
+        {[...mine].sort((a, b) => a.from.localeCompare(b.from)).map((r) => (
+          <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: '#fff', border: '1px solid #E2E0D8', borderRadius: 12, padding: '10px 14px' }}>
+            <span style={{ minWidth: 0 }}><b>{r.name}</b><br /><span style={{ fontSize: 13.5, color: '#5A5F66' }}>{r.from.split('-').reverse().map(Number).join('. ')} · {r.place}</span></span>
+            <button className="ghost" onClick={() => onEdit(r)} style={{ minHeight: 38, fontSize: 13.5, flexShrink: 0 }}>{tr('Upravit')}</button>
+          </div>))}
+      </section>}
       <section aria-labelledby="bdg-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="feat-head"><h2 id="bdg-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Odznaky')}</h2><span style={{ fontSize: 14, color: '#5A5F66' }}>{tr('Body získáš za odznaky, doběhnuté a potvrzené závody i zapsané výsledky.')}</span></div>
         <div className="badges">
