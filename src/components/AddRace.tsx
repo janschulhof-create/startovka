@@ -17,7 +17,7 @@ async function suggest(q) {
   } catch { return [] }
 }
 
-export { rowToRace } from '../lib/rowToRace'
+import { rowToRace } from '../lib/rowToRace' // jen „export … from“ by funkci v tomhle souboru nezpřístupnil
 
 function nearestRegion(lat, lon) {
   let best = 'Středočeský', bd = 1e9
@@ -109,7 +109,7 @@ export default function AddRace({ onClose, onAdded, placeNames, cities, user }) 
     setBusy(false)
     if (error) return setErr(tr('Uložení se nepovedlo: ') + error.message)
     try { localStorage.setItem(LK, JSON.stringify([...log, Date.now()])) } catch { /* ignore */ }
-    onAdded(rowToRace(data)); setStep('done')
+    setStep('done'); onAdded(rowToRace(data))
   }
 
   const ok = (k) => d && d.found && d.found.includes(k)
