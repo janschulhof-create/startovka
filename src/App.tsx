@@ -759,6 +759,19 @@ export default function App() {
   )
 }
 
+// zdroje termínu: jeden krátký řádek, po kliknutí se rozbalí všechny (dlouhý seznam jinak zúžil obsah karty)
+function RaceSources({ src }) {
+  return (
+    <details className="srcd">
+      <summary>{tr('Zdroj termínu')}{src.length > 1 ? ' (' + src.length + ')' : ''}</summary>
+      <ul>
+        {src.map((x) => <li key={x[1]}><a href={x[1]} target="_blank" rel="noopener">{x[0]}</a></li>)}
+        <li><a href="/o-projektu/">{tr('Přehled všech zdrojů dat')}</a></li>
+      </ul>
+    </details>
+  )
+}
+
 function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, initOpen = false }) {
   const [open, setOpen] = useState(initOpen)
   const info = useInfo(r.id)
@@ -851,7 +864,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
               <button onClick={() => downloadIcs([r], r.id + '.ics', r.name)}>Apple / Outlook</button>
             </div>
             <div className="mlinks"><button onClick={onShare}>{tr('Sdílet')}</button><button onClick={onReport}>{tr('Nahlásit chybu')}</button></div>
-            {initOpen && <p style={{ margin: 0, fontSize: 12, color: '#5A5F66' }}>{tr('Zdroj: ')}{r.src.map((x, i) => <span key={x[1]}>{i ? ', ' : ''}<a href={x[1]} target="_blank" rel="noopener" style={{ color: '#5A5F66' }}>{x[0]}</a></span>)}</p>}
+            {initOpen && <RaceSources src={r.src} />}
           </div>
         )}
       </article>
@@ -935,7 +948,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, i
         {!r.webOwn && <span className="srcl" style={{ textAlign: 'right' }}>{tr('web pořadatele zatím nemáme')}</span>}
         <button className={saved ? 'ghost saved' : 'ghost'} aria-pressed={saved} onClick={onSave} style={{ minHeight: 36, fontSize: 13 }}>{saved ? tr('♥ V mém kalendáři') : tr('♡ Uložit závod')}</button>
         <span style={{ display: 'flex', gap: 10 }}><button className="linkbtn" onClick={onShare} style={{ fontSize: 13 }}>{tr('Sdílet')}</button><button className="linkbtn" onClick={onReport} style={{ fontSize: 13, color: '#5A5F66' }}>{tr('Nahlásit chybu')}</button></span>
-        {initOpen && <span className="srcl">{tr('Zdroj termínu:')} {r.src.map((x, i) => <a key={x[1]} className="srcl" href={x[1]} target="_blank" rel="noopener">{i ? ', ' : ''}{x[0]}</a>)}</span>}
+        {initOpen && <RaceSources src={r.src} />}
       </div>
     </article>
   )
