@@ -2,7 +2,7 @@
 import EN from './en.json'
 let L = 'cs'
 try { L = localStorage.getItem('startovka.lang') || ([...(navigator.languages || []), navigator.language || 'cs'].some((x) => /^(cs|sk)/i.test(x)) ? 'cs' : 'en') } catch { /* ignore */ }
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && document.documentElement.setAttribute) { // při generování stránek (prerender) skutečný dokument není
   const de = document.documentElement
   de.lang = L
   // Českou verzi nemá co překládat prohlížeč (z iniciál „VP“ dělal „Viceprezident“ a z „závod“ „rasa“)
