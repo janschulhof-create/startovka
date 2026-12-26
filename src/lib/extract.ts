@@ -101,17 +101,34 @@ function cleanTitle(s) {
   return (s || '').split(/\s[|–—-]\s|\s::\s/)[0].replace(/\s+/g, ' ').trim().slice(0, 120)
 }
 
+// Nadpisy, které nejsou název závodu („PROPOZICE“, „Rozpis závodu“, „Pořadatel: …“)
+const HEAD = /^(oficiální |všeobecné |základní )?(propozice|rozpis|pozvánka( na)?|informace|ustanovení|leták)( (závodu|běhu|akce))?\s*[:–—-]?\s*/i
+function firstName(text) {
+  for (const l0 of text.split('\n').slice(0, 40)) {
+    const l = l0.replace(/\s+/g, ' ').trim().replace(HEAD, '').trim()
+    if (l.length > 4 && l.length < 90 && /\p{L}{3}/u.test(l) && !/^[^:]{2,25}:\s/.test(l) && !/^(strana|www\.|http)/i.test(l)) return cleanTitle(l)
+  }
+  return ''
+}
+/** Místo napsané za popiskem („Místo konání: Pecka, náměstí“) – jen text, obec k němu dohledá našeptávač. */
+function labelPlace(text) {
+  const m = text.match(/(?:^|\n)\s*(?:místo(?: a čas)?(?: konání| startu| závodu| startu a cíle)?|kde|start a cíl)\s*[:–-]\s*([^\n]{2,90})/i)
+  const p = m ? m[1].split(/[,;(–]|\s-\s|\s\d/)[0].replace(/^(obec|město|městys|areál|hřiště|náměstí|v|ve|na)\s+/i, '').trim() : ''
+  return p.length >= 2 && p.length <= 40 ? p : ''
+}
+
 /** Vrátí odhad údajů závodu. src = {url,title,meta,ld,links,text} (u PDF jen text). */
 export function parseRace(src, placeNames, today) {
   const text = src.text || ''
   const ev = ldEvents(src.ld)[0] || null
   const meta = src.meta || {}
   const out = { name: '', from: '', to: '', place: '', distances: [], start: '', reg: '', web: src.url && !/\.pdf/i.test(src.url) ? src.url : '', surface: 'neuvedeno', found: [] }
-  out.name = cleanTitle(ev && ev.name) || cleanTitle(meta['og:title']) || cleanTitle(src.title) || (text.split('\n').map((l) => l.trim()).find((l) => l.length > 4 && l.length < 90) || '')
+  out.name = cleanTitle(ev && ev.name) || cleanTitle(meta['og:title']) || cleanTitle(src.title) || firstName(text)
   if (ev && ev.startDate && String(ev.startDate).slice(0, 10) >= today) { out.from = String(ev.startDate).slice(0, 10); if (ev.endDate && String(ev.endDate).slice(0, 10) > out.from) out.to = String(ev.endDate).slice(0, 10) }
   if (!out.from) { const d = findDates(text + ' ' + (meta['og:description'] || ''), today)[0]; if (d) { out.from = d.from; out.to = d.to } }
   const ldPlace = ev && ev.location ? [ev.location.name, ev.location.address && (ev.location.address.addressLocality || ev.location.address.name)].filter(Boolean).join(' ') : ''
   out.place = findPlace(ldPlace + '\n' + (meta['og:description'] || '') + '\n' + text, ldPlace, placeNames)
+  out.placeHint = labelPlace(text)
   out.distances = findDistances(text)
   const st = norm(text).match(/start\w*[^0-9\n]{0,40}?(\d{1,2})[:.](\d{2})/)
   if (st && +st[1] < 24) out.start = st[1].padStart(2, '0') + ':' + st[2]

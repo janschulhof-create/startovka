@@ -505,5 +505,14 @@
  "Něco nesedí – upravit": "Something's off – edit",
  "Něco nesedí? U závodu klikni na „Nahlásit chybu“ a opravíme to.": "Something's off? Click “Report an error” on the race and we'll fix it.",
  "Tip: když se nejdřív přihlásíš, půjde závod později upravit nebo smazat.": "Tip: sign in first and you'll be able to edit or delete the race later.",
- "Závody, které jsem přidal(a)": "Races I added"
+ "Závody, které jsem přidal(a)": "Races I added",
+ "Propozice (PDF)": "Race info (PDF)",
+ "Připojit PDF": "Attach PDF",
+ "Odebrat": "Remove",
+ "Zobrazit uložené propozice": "View the attached PDF",
+ "Soubor uvidí u závodu všichni.": "Everyone will see this file on the race page.",
+ "Propozice zatím umím jen v PDF.": "For now I can only take race info as a PDF.",
+ "Propozice se nepodařilo nahrát. Zkus to znovu, nebo soubor odeber a závod ulož bez něj.": "The PDF could not be uploaded. Try again, or remove it and save the race without it.",
+ "Údaje zadal běžec": "Details entered by a runner",
+ "propozic": "the race info PDF"
 }

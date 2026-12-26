@@ -27,8 +27,9 @@ async function suggest(q) {
   } catch { return [] }
 }
 
-import { rowToRace } from '../lib/rowToRace' // jen „export … from“ by funkci v tomhle souboru nezpřístupnil
+import { rowToRace, pdfUrl } from '../lib/rowToRace' // jen „export … from“ by funkci v tomhle souboru nezpřístupnil
 
+const MAXPDF = 8 * 1024 * 1024 // stejný limit má úložiště
 const REGIONS = ['Praha', 'Středočeský', 'Jihočeský', 'Plzeňský', 'Karlovarský', 'Ústecký', 'Liberecký', 'Královéhradecký', 'Pardubický', 'Vysočina', 'Jihomoravský', 'Olomoucký', 'Zlínský', 'Moravskoslezský'] // jiný kraj databáze odmítne
 function nearestRegion(lat, lon) {
   let best = 'Středočeský', bd = 1e9
@@ -76,14 +77,20 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
   const [dup, setDup] = useState(null)
   const set = (o) => setD((p) => ({ ...p, ...o }))
   const [sugs, setSugs] = useState([])
+  // propozice: file = nově vybraný soubor, pdf = už uložený (jméno v úložišti)
+  const [file, setFile] = useState(null)
+  const [pdf, setPdf] = useState(edit ? edit.pdf || null : null)
   const tmr = useRef(null)
   const typePlace = (v) => { set({ place: v, geo: null }); clearTimeout(tmr.current); tmr.current = setTimeout(async () => setSugs(await suggest(v)), 250) } // nabídneme vždy – stejných názvů bývá víc (Tábor, Lhota…)
   useEffect(() => () => clearTimeout(tmr.current), [])
 
   async function fromSource(src, k) {
     const r = parseRace(src, placeNames, TODAY)
+    let s = r.placeHint ? await suggest(r.placeHint) : []
+    if (s.length) r.place = r.placeHint
+    else if (r.place) s = await suggest(r.place)
     setKind(k); setD({ ...r, distText: r.distances.join(', ').replace(/\./g, ',') }); setDup(findDup(r, r.place && cities[r.place])); setStep('form')
-    setSugs(r.place ? await suggest(r.place) : []) // místo z textu je jen odhad, potvrdí ho člověk
+    setSugs(s) // místo z textu je jen odhad, potvrdí ho člověk
   }
   async function loadUrl() {
     setErr(''); const u = url.trim()
@@ -92,16 +99,33 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
     setBusy(true)
     try {
       const r = await fetch('/api/extract?url=' + encodeURIComponent(u))
-      if ((r.headers.get('content-type') || '').includes('pdf')) { const t = await pdfText(new Uint8Array(await r.arrayBuffer())); await fromSource({ text: t, url: u }, 'pdf') }
+      if ((r.headers.get('content-type') || '').includes('pdf')) { const b = await r.arrayBuffer(); if (b.byteLength <= MAXPDF) setFile(new File([b], 'propozice.pdf', { type: 'application/pdf' })); const t = await pdfText(new Uint8Array(b)); await fromSource({ text: t, url: u }, 'pdf') }
       else { const j = await r.json(); if (j.error) { setErr(j.error); setBusy(false); return } await fromSource(j, 'url') }
     } catch { setErr(tr('Stránku se nepodařilo načíst. Zkus nahrát propozice v PDF.')) }
     setBusy(false)
   }
+  /** Zkontroluje soubor (přípona, velikost, skutečné PDF) a připojí ho k závodu. */
+  async function pickPdf(f) {
+    if (!f) return false
+    setErr('')
+    if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { setErr(tr('Propozice zatím umím jen v PDF.')); return false }
+    if (f.size > MAXPDF) { setErr(tr('Soubor je větší než 8 MB.')); return false }
+    const head = new TextDecoder('latin1').decode(await f.slice(0, 1024).arrayBuffer())
+    if (!head.includes('%PDF-')) { setErr(tr('PDF se nepodařilo přečíst.')); return false }
+    setFile(f); return true
+  }
+  /** Nahraje vybrané propozice; vrací jméno souboru v úložišti. */
+  async function upload() {
+    const name = crypto.randomUUID() + '.pdf'
+    const { error } = await supabase.storage.from('propozice').upload(name, new Blob([file], { type: 'application/pdf' }), { contentType: 'application/pdf', cacheControl: '31536000' })
+    if (error) throw error
+    setPdf(name); setFile(null)
+    return name
+  }
   async function loadFile(f) {
     if (!f) return
     setErr('')
-    if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return setErr(tr('Zatím umím přečíst propozice v PDF.'))
-    if (f.size > 8e6) return setErr(tr('Soubor je větší než 8 MB.'))
+    if (!(await pickPdf(f))) return
     setBusy(true)
     try { const t = await pdfText(new Uint8Array(await f.arrayBuffer())); if (t.replace(/\s/g, '').length < 40) setErr(tr('PDF neobsahuje text (asi je to sken) – údaje doplň ručně.')); await fromSource({ text: t, url: '' }, 'pdf') } catch { setErr(tr('PDF se nepodařilo přečíst.')) }
     setBusy(false)
@@ -123,7 +147,9 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
     try { log = JSON.parse(localStorage.getItem(LK) || '[]').filter((t) => t > Date.now() - 36e5) } catch { /* ignore */ }
     if (!row0 && log.length >= 6) return setErr(tr('Za poslední hodinu jsi přidal(a) hodně závodů – další zkus prosím později.'))
     setBusy(true)
-    const row = { name, date_from: d.from, date_to: d.to || null, place, region: d.geo && REGIONS.includes(d.geo.region) ? d.geo.region : nearestRegion(c[0], c[1]), lat: c[0], lon: c[1], distances, surface: d.surface || 'neuvedeno', start_time: d.start || null, web: /^https?:\/\//.test(d.web || '') ? d.web : null, reg: /^https?:\/\//.test(d.reg || '') ? d.reg : null, source_url: kind === 'url' ? url.trim() : null, source_kind: kind, submitter: real ? user.id : null }
+    let pdfName = pdf
+    if (file) { try { pdfName = await upload() } catch { setBusy(false); return setErr(tr('Propozice se nepodařilo nahrát. Zkus to znovu, nebo soubor odeber a závod ulož bez něj.')) } }
+    const row = { name, date_from: d.from, date_to: d.to || null, place, region: d.geo && REGIONS.includes(d.geo.region) ? d.geo.region : nearestRegion(c[0], c[1]), lat: c[0], lon: c[1], distances, surface: d.surface || 'neuvedeno', start_time: d.start || null, web: /^https?:\/\//.test(d.web || '') ? d.web : null, reg: /^https?:\/\//.test(d.reg || '') ? d.reg : null, source_url: kind === 'url' ? url.trim() : null, source_kind: kind, pdf: pdfName, submitter: real ? user.id : null }
     if (row0) { delete row.source_url; delete row.source_kind; delete row.submitter }
     const { data, error } = row0 ? await supabase.from('user_races').update(row).eq('id', row0.id).select().single() : await supabase.from('user_races').insert(row).select().single()
     setBusy(false)
@@ -180,12 +206,21 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
           <F label="Povrch"><select value={d.surface} onChange={(e) => set({ surface: e.target.value })}>{SURFS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></F>
           <F label="Web závodu" hint="nepovinné"><input type="text" value={d.web} onChange={(e) => set({ web: e.target.value })} placeholder={tr('https://')} /></F>
           <F label="Odkaz na přihlášky" hint={ok('reg') ? tr('načteno') : tr('nepovinné')}><input type="text" value={d.reg} onChange={(e) => set({ reg: e.target.value })} placeholder={tr('https://')} /></F>
+          <F label={tr('Propozice (PDF)')} hint={tr('nepovinné')}>
+            {file || pdf ? <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 14 }}>
+              {file ? <span style={{ color: '#24502F', overflowWrap: 'anywhere' }}>📄 {file.name}</span> : <a href={pdfUrl(pdf)} target="_blank" rel="noopener">📄 {tr('Zobrazit uložené propozice')}</a>}
+              <button type="button" className="linkbtn" style={{ fontSize: 13 }} onClick={() => { if (file) setFile(null); else setPdf(null) }}>{tr('Odebrat')}</button>
+            </div> : <label className="ghost" style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>{tr('Připojit PDF')}
+              <input type="file" accept="application/pdf,.pdf" onChange={(e) => { pickPdf(e.target.files[0]); e.target.value = '' }} style={{ display: 'none' }} />
+            </label>}
+            {file && <span style={{ fontSize: 12.5, color: '#5A5F66' }}>{tr('Soubor uvidí u závodu všichni.')}</span>}
+          </F>
           <input ref={hp} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
           <button className="btn" disabled={busy} onClick={() => save(false)} style={{ minHeight: 46 }}>{busy ? tr('Ukládám…') : row0 ? tr('Uložit změny') : tr('Přidat do kalendáře')}</button>
           {!row0 && !real && <p style={{ margin: 0, fontSize: 13, color: '#5A5F66', lineHeight: 1.5 }}>{tr('Tip: když se nejdřív přihlásíš, půjde závod později upravit nebo smazat.')}{onLogin && <> <button type="button" className="linkbtn" style={{ fontSize: 13 }} onClick={onLogin}>{tr('Přihlásit')}</button></>}</p>}
           {dup && <button className="ghost" disabled={busy} onClick={() => save(true)} style={{ minHeight: 42 }}>Je to jiný závod – přidat</button>}
           {row0 && real && <button className="linkbtn" disabled={busy} style={{ alignSelf: 'center', fontWeight: 500, fontSize: 13, color: '#B42318' }} onClick={() => (del ? remove() : setDel(true))}>{del ? tr('Opravdu smazat závod z kalendáře?') : tr('Smazat závod')}</button>}
-          {!row0 && <button className="linkbtn" style={{ alignSelf: 'center', fontWeight: 500, fontSize: 13 }} onClick={() => { setStep('input'); setErr(''); setDup(null) }}>Zpět</button>}
+          {!row0 && <button className="linkbtn" style={{ alignSelf: 'center', fontWeight: 500, fontSize: 13 }} onClick={() => { setStep('input'); setErr(''); setFile(null); setDup(null) }}>Zpět</button>}
         </>}
 
         {step === 'done' && <>

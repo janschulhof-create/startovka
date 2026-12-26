@@ -772,7 +772,7 @@ function RaceSources({ src }) {
     <details className="srcd">
       <summary>{tr('Zdroj termínu')}{src.length > 1 ? ' (' + src.length + ')' : ''}</summary>
       <ul>
-        {src.map((x) => <li key={x[1]}><a href={x[1]} target="_blank" rel="noopener">{x[0]}</a></li>)}
+        {src.map((x) => <li key={x[0] + x[1]}>{x[1] ? <a href={x[1]} target="_blank" rel="noopener">{x[0]}</a> : x[0]}</li>)}
         <li><a href="/o-projektu/">{tr('Přehled všech zdrojů dat')}</a></li>
       </ul>
     </details>
@@ -814,11 +814,13 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
   const resMain = own || rl
   const resAlt = own && rl && rl.url !== r.web ? rl : null
   const page = '/zavod/' + r.id + '/'
+  // hlavní odkaz: web závodu → propozice → naše stránka závodu (závod přidaný ručně web mít nemusí)
+  const more = r.web ? [r.webOwn ? tr('Web závodu') : tr('Detail závodu'), r.web] : lk.prop ? [tr('Propozice'), lk.prop[1]] : initOpen ? null : [tr('Detail závodu'), page, true]
   const openPage = (e) => { e.preventDefault(); onOpen && onOpen() }
   const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(r.name) + '&dates=' + gdates + '&ctz=Europe/Prague&location=' + encodeURIComponent(where) + '&details=' + encodeURIComponent((r.web || '') + (lk.reg ? ' · přihláška: ' + lk.reg[1] : ''))
 
   if (mob) {
-    const main = past ? (!initOpen ? [tr('Výsledky'), page, true] : resMain ? [resMain.label, resMain.url] : [tr('Detail závodu'), r.web]) : lk.reg ? [tr('Přihláška'), lk.reg[1]] : [r.webOwn ? tr('Web závodu') : tr('Detail závodu'), r.web]
+    const main = past ? (!initOpen ? [tr('Výsledky'), page, true] : resMain ? [resMain.label, resMain.url] : more) : lk.reg ? [tr('Přihláška'), lk.reg[1]] : more
     const shortDow = d2 ? DOW[d.getDay()].slice(0, 2) + '–' + DOW[d2.getDay()].slice(0, 2) : DOW[d.getDay()].slice(0, 2)
     return (
       <article className="mcard">
@@ -842,7 +844,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         </div>
         {initOpen && desc && <div>{desc}</div>}
         <div className="mact">
-          {main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
+          {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
           {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
           <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tr('Méně') : tr('Více')}</button>
         </div>
@@ -856,7 +858,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
             {(r.tracks.some((t) => t[1] !== null) || r.flags.length > 0) && <div className="mtrk">{r.tracks.filter((t) => t[1] !== null).map((t, i) => <span key={i} className="trk">{fmtKm(t[0])} km · ↑ {t[1]} m</span>)}{r.flags.map((f) => <span key={f} className="trk">{f}</span>)}</div>}
             {trackNote && <p style={{ margin: 0, fontSize: 12.5, color: '#5A5F66' }}>{trackNote}</p>}
             <div className="mlinks">
-              {lk.reg && <a href={r.web} target="_blank" rel="noopener">{r.webOwn ? tr('Web závodu') : tr('Detail závodu')}</a>}
+              {lk.reg && r.web && <a href={r.web} target="_blank" rel="noopener">{r.webOwn ? tr('Web závodu') : tr('Detail závodu')}</a>}
               {lk.prop && <a href={lk.prop[1]} target="_blank" rel="noopener">{tr('Propozice')}</a>}
               {lk.start && <a href={lk.start[1]} target="_blank" rel="noopener">{tr('Startovka')}</a>}
               {lk.res && !past && <a href={lk.res[1]} target="_blank" rel="noopener">{tr('Minulé ročníky')}</a>}
@@ -928,7 +930,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
             {lk.start && <a className="act" href={lk.start[1]} target="_blank" rel="noopener">{tr('Startovka')}<small>{lk.start[0]}</small></a>}
             {lk.res && <a className="act" href={lk.res[1]} target="_blank" rel="noopener">{tr('Minulé ročníky')}<small>{tr('výsledky')}</small></a>}
             {lk.prop && <a className="act" href={lk.prop[1]} target="_blank" rel="noopener">{tr('Propozice')}<small>{tr('soubor')}</small></a>}
-            {!lk.reg && !lk.start && !lk.res && <span className="none">{tr('Přihlášky a výsledky zatím nenapojené')}</span>}
+            {!lk.reg && !lk.start && !lk.res && !lk.prop && <span className="none">{tr('Přihlášky a výsledky zatím nenapojené')}</span>}
           </div>
         </div>
         <div className="acts">
@@ -950,7 +952,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
       <div className="cside" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, minWidth: 170 }}>
         {past && !initOpen ? <a className="btn" href={page} onClick={openPage}>{tr('Výsledky')}</a>
           : past && resMain ? <a className="btn" href={resMain.url} target="_blank" rel="noopener">{tr('Výsledky')}</a>
-          : <a className="btn" href={r.web} target="_blank" rel="noopener">{r.webOwn ? tr('Web závodu') : tr('Detail závodu')}</a>}
+          : !more ? null : more[2] ? <a className="btn" href={page} onClick={openPage}>{more[0]}</a> : <a className="btn" href={more[1]} target="_blank" rel="noopener">{more[0]}</a>}
         {past && r.webOwn && !initOpen && <a className="srcl" href={r.web} target="_blank" rel="noopener">{tr('Web závodu')}</a>}
         {!r.webOwn && <span className="srcl" style={{ textAlign: 'right' }}>{tr('web pořadatele zatím nemáme')}</span>}
         <button className={saved ? 'ghost saved' : 'ghost'} aria-pressed={saved} onClick={onSave} style={{ minHeight: 36, fontSize: 13 }}>{saved ? tr('♥ V mém kalendáři') : tr('♡ Uložit závod')}</button>
