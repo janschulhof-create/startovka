@@ -521,7 +521,7 @@ export default function App() {
         </div>
         <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><button className="hbtn" onClick={() => switchLang(getLang() === 'cs' ? 'en' : 'cs')} style={{ minHeight: 36, padding: '0 8px', fontSize: 12 }} aria-label="Language">{getLang() === 'cs' ? 'EN' : 'CZ'}</button><button className="hbtn" onClick={() => setAddOpen(true)} style={{ minHeight: 36, padding: '0 10px', borderColor: '#C2410C', color: '#FDBA8C' }} aria-label={tr('Přidat závod')}>+ {getLang() === 'en' ? 'Race' : 'Závod'}</button>
         {!user ? <button className="hbtn" onClick={() => openAuth('login')} style={{ minHeight: 36 }}>{tr('Přihlásit')}</button>
-          : <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span className="avatar" aria-hidden="true" style={{ width: 30, height: 30, fontSize: 12 }}>{initials}</span><button className="hbtn" onClick={doLogout} style={{ minHeight: 34, fontSize: 13, padding: '0 10px' }}>{tr('Odhlásit')}</button></span>}</span>
+          : <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span className="avatar notranslate" translate="no" aria-hidden="true" style={{ width: 30, height: 30, fontSize: 12 }}>{initials}</span><button className="hbtn" onClick={doLogout} style={{ minHeight: 34, fontSize: 13, padding: '0 10px' }}>{tr('Odhlásit')}</button></span>}</span>
       </header>
       </>) : (<>
       <header style={{ background: '#15171A', color: '#FFFFFF' }}>
@@ -551,7 +551,7 @@ export default function App() {
             ) : (
               <span style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <button className="hbtn" onClick={showMuj}>{tr('Můj profil')} ({saved.length})</button>
-                <span className="avatar" aria-hidden="true">{initials}</span>
+                <span className="avatar notranslate" translate="no" aria-hidden="true">{initials}</span>
                 <span className="uemail" style={{ fontSize: 13, color: '#C9CCD1', maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
                 <button className="hbtn" onClick={doLogout} style={{ minHeight: 34, fontSize: 13 }}>{tr('Odhlásit')}</button>
               </span>

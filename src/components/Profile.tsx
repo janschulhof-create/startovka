@@ -30,7 +30,7 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
       <div className="prof">
         <div className="prof-top">
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <span className="avatar" aria-hidden="true" style={{ width: 52, height: 52, fontSize: 17 }}>{initials}</span>
+            <span className="avatar notranslate" translate="no" aria-hidden="true" style={{ width: 52, height: 52, fontSize: 17 }}>{initials}</span>
             <div>
               <p style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 24, fontWeight: 700 }}>{tr('Můj profil')}</p>
               <span className="prof-lvl">🏃 {tr('Úroveň')} {p.level.n} · {tr(p.level.name)} · {p.points} {tr('bodů')}</span>

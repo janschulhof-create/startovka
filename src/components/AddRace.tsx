@@ -7,7 +7,7 @@ import { parseRace, parseKm, pdfText, norm } from '../lib/extract'
 
 const TODAY = new Date().toISOString().slice(0, 10)
 const MAPY = import.meta.env.VITE_MAPY_API_KEY
-const KRAJ = (n) => (n || '').replace(/^Hlavní město /, '').replace(/^Kraj /, '').replace(/ kraj$/, '')
+const KRAJ = (n) => (n || '').replace(/^kraj /i, '').replace(/^hlavní město /i, '').replace(/ kraj$/i, '') // Mapy.cz: „kraj Hlavní město Praha“, „Kraj Vysočina“, „Liberecký kraj“
 async function suggest(q) {
   if (!MAPY || q.trim().length < 2) return []
   try {
@@ -20,7 +20,7 @@ async function suggest(q) {
       const poi = it.type === 'poi'
       if (!kraj || (poi && /stanice|zastávk|nádraží|parkov|obchod|restaurac|hotel|penzion/i.test(it.label || ''))) continue
       const obec = ((it.regionalStructure || []).filter((x) => x.type === 'regional.municipality').pop() || {}).name || ''
-      const g = { name: it.name, lat: it.position.lat, lon: it.position.lon, region: kraj, place: poi && obec && !norm(it.name).includes(norm(obec)) ? obec + ' – ' + it.name.replace(/ \(\d+ m\)$/, '') : it.name, label: [it.type !== 'regional.municipality' && obec !== it.name ? obec : '', okres || kraj].filter(Boolean).join(', ') }
+      const g = { name: it.name, lat: it.position.lat, lon: it.position.lon, region: kraj, place: poi && obec && !norm(it.name).includes(norm(obec)) ? obec + ' – ' + it.name.replace(/ \(\d+ m\)$/, '') : it.name, label: [it.type !== 'regional.municipality' && obec !== it.name ? obec : '', okres && !/Hlavní město/i.test(okres) ? okres : kraj].filter(Boolean).join(', ') }
       if (!out.some((x) => x.name === g.name && Math.abs(x.lat - g.lat) < 0.02 && Math.abs(x.lon - g.lon) < 0.02)) out.push(g) // část obce se stejným jménem jako obec
     }
     return out.slice(0, 7)
@@ -29,6 +29,7 @@ async function suggest(q) {
 
 import { rowToRace } from '../lib/rowToRace' // jen „export … from“ by funkci v tomhle souboru nezpřístupnil
 
+const REGIONS = ['Praha', 'Středočeský', 'Jihočeský', 'Plzeňský', 'Karlovarský', 'Ústecký', 'Liberecký', 'Královéhradecký', 'Pardubický', 'Vysočina', 'Jihomoravský', 'Olomoucký', 'Zlínský', 'Moravskoslezský'] // jiný kraj databáze odmítne
 function nearestRegion(lat, lon) {
   let best = 'Středočeský', bd = 1e9
   RACES.forEach((r) => { const d = (r.lat - lat) ** 2 + ((r.lon - lon) * 0.65) ** 2; if (d < bd) { bd = d; best = r.region } })
@@ -122,11 +123,11 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
     try { log = JSON.parse(localStorage.getItem(LK) || '[]').filter((t) => t > Date.now() - 36e5) } catch { /* ignore */ }
     if (!row0 && log.length >= 6) return setErr(tr('Za poslední hodinu jsi přidal(a) hodně závodů – další zkus prosím později.'))
     setBusy(true)
-    const row = { name, date_from: d.from, date_to: d.to || null, place, region: (d.geo && d.geo.region) || nearestRegion(c[0], c[1]), lat: c[0], lon: c[1], distances, surface: d.surface || 'neuvedeno', start_time: d.start || null, web: /^https?:\/\//.test(d.web || '') ? d.web : null, reg: /^https?:\/\//.test(d.reg || '') ? d.reg : null, source_url: kind === 'url' ? url.trim() : null, source_kind: kind, submitter: real ? user.id : null }
+    const row = { name, date_from: d.from, date_to: d.to || null, place, region: d.geo && REGIONS.includes(d.geo.region) ? d.geo.region : nearestRegion(c[0], c[1]), lat: c[0], lon: c[1], distances, surface: d.surface || 'neuvedeno', start_time: d.start || null, web: /^https?:\/\//.test(d.web || '') ? d.web : null, reg: /^https?:\/\//.test(d.reg || '') ? d.reg : null, source_url: kind === 'url' ? url.trim() : null, source_kind: kind, submitter: real ? user.id : null }
     if (row0) { delete row.source_url; delete row.source_kind; delete row.submitter }
     const { data, error } = row0 ? await supabase.from('user_races').update(row).eq('id', row0.id).select().single() : await supabase.from('user_races').insert(row).select().single()
     setBusy(false)
-    if (error) return setErr(tr('Uložení se nepovedlo: ') + error.message)
+    if (error) return setErr(/row-level security/i.test(error.message) ? tr('Závod se nepodařilo uložit. Zkontroluj datum (nejvýš 2 roky dopředu) a místo. Když to nepomůže, obnov stránku a zkus to znovu.') : tr('Uložení se nepovedlo: ') + error.message)
     if (!row0) try { localStorage.setItem(LK, JSON.stringify([...log, Date.now()])) } catch { /* ignore */ }
     setRow0(data); setStep('done'); onAdded(rowToRace(data))
   }
