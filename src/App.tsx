@@ -24,7 +24,7 @@ const BlogPost = lazy(() => import('./components/Blog').then((m) => ({ default: 
 import { supabase } from './lib/auth'
 import { applyFeed } from './lib/feed'
 import { describeRace } from './lib/describe'
-import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
+import { StaticPage, RaceDetail, ReportModal, ContactModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
 const INITIAL = {
   q: '', radius: 0, dist: [], surf: [], terrain: 'vse', regions: [], kmMin: '', kmMax: '', flags: [], series: [], plats: [], status: [],
@@ -728,7 +728,7 @@ export default function App() {
         </div>
       )}
 
-      {report && <ReportModal race={report === 'msg' ? null : report} onClose={() => setReport(null)} />}
+      {report === 'msg' ? <ContactModal onClose={() => setReport(null)} /> : report && <ReportModal race={report} onClose={() => setReport(null)} />}
       {toastMsg && <div role="status" style={{ position: 'fixed', left: '50%', bottom: mob ? 84 : 28, transform: 'translateX(-50%)', background: '#15171A', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 90, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}>{toastMsg}</div>}
       {addOpen && <Suspense fallback={null}><AddRace onClose={() => setAddOpen(false)} onAdded={putRace} placeNames={PLACE_NAMES} cities={CITIES} user={user} onLogin={() => { setAddOpen(false); openAuth('login') }} /></Suspense>}
       {editRow && <Suspense fallback={null}><AddRace key={editRow.id} edit={editRow} onClose={() => setEditRow(null)} onAdded={putRace} onDeleted={(id) => { dropRace(id); toast(tr('Závod je smazaný.')) }} placeNames={PLACE_NAMES} cities={CITIES} user={user} /></Suspense>}

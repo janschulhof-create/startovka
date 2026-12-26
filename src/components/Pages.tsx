@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Statické stránky (o projektu, GDPR, podmínky), patička, hlášení chyb a sdílení. */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { tr, getLang } from '../lib/i18n'
 import { RACES } from '../data/races'
 import { supabase } from '../lib/auth'
@@ -49,6 +49,35 @@ const REASONS = [
   ['jine', 'Něco jiného'],
 ]
 
+export const MAIL = 'ahoj@rundar.run'
+const mailto = (subject, body = '') => 'mailto:' + MAIL + '?subject=' + encodeURIComponent(subject) + (body ? '&body=' + encodeURIComponent(body) : '')
+
+/** „Napsat nám“ – vždy e-mail na ahoj@rundar.run (žádný formulář). Kdo nemá poštovní program, adresu zkopíruje. */
+export function ContactModal({ onClose }) {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try { await navigator.clipboard.writeText(MAIL); setCopied(true) } catch { const el = document.getElementById('cmail'); if (el) { const g = getSelection(); g.removeAllRanges(); const a = document.createRange(); a.selectNodeContents(el); g.addRange(a) } }
+  }
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
+  return (
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose() }} style={{ position: 'fixed', inset: 0, background: 'rgba(21,23,26,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 80 }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="conTitle" style={{ background: '#FFFFFF', borderRadius: 16, maxWidth: 440, width: '100%', padding: 22, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+          <h2 id="conTitle" style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 22 }}>{tr('Napsat nám')}</h2>
+          <button className="xbtn" onClick={onClose} aria-label={tr('Zavřít')}>✕</button>
+        </div>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>{tr('Nápad, chyba nebo dotaz? Napiš nám e-mail:')}</p>
+        <p id="cmail" className="notranslate" translate="no" style={{ margin: 0, fontSize: 19, fontWeight: 700, userSelect: 'all' }}>{MAIL}</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <a className="btn" href={mailto(tr('Zpráva z Rundaru'))} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>{tr('Otevřít e-mail')}</a>
+          <button className="ghost" onClick={copy} aria-live="polite">{copied ? tr('Zkopírováno ✓') : tr('Zkopírovat adresu')}</button>
+        </div>
+        <p style={{ margin: 0, fontSize: 13.5, color: '#5A5F66', lineHeight: 1.5 }}>{tr('Chybu u konkrétního závodu nahlásíš nejrychleji tlačítkem „Nahlásit chybu“ přímo u něj.')} <a href={mailto(tr('Nezákonný obsah na Rundaru'), tr('Co je nezákonné a proč:\n\nOdkaz na stránku:\n\nMoje jméno:\n\nV dobré víře prohlašuji, že jsou uvedené údaje a tvrzení pravdivé a úplné.'))} style={{ color: '#C2410C' }}>{tr('Nahlásit nezákonný obsah')}</a></p>
+      </div>
+    </div>
+  )
+}
+
 export function ReportModal({ race, onClose }) {
   const [reason, setReason] = useState(race ? '' : 'zprava')
   const [note, setNote] = useState('')
@@ -56,10 +85,9 @@ export function ReportModal({ race, onClose }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
-  const [illegal, setIllegal] = useState(false)
   const [sure, setSure] = useState(false)
   const hp = useRef(null)
-  const ill = race ? reason === 'nezakonny' : illegal
+  const ill = reason === 'nezakonny'
   async function send() {
     setMsg('')
     if (!reason) return setMsg(tr('Vyber, co je špatně.'))
@@ -97,7 +125,6 @@ export function ReportModal({ race, onClose }) {
             {REASONS.map(([id, l]) => <label key={id} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 15, minHeight: 34, cursor: 'pointer' }}><input type="radio" name="reason" checked={reason === id} onChange={() => setReason(id)} />{tr(l)}</label>)}
           </div>}
           <div className="fld"><label htmlFor="rnote">{ill ? tr('Co je nezákonné, proč a kde to je') : race ? tr('Poznámka (nepovinné)') : tr('Zpráva')}</label><textarea id="rnote" rows={race ? 3 : 5} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={race ? tr('Např. správné datum je 12. 4.') : tr('Nápad, chyba, žádost o odstranění údajů…')} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: 10, resize: 'vertical' }} /></div>
-          {!race && <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={illegal} onChange={(e) => setIllegal(e.target.checked)} />{tr('Nahlašuji nezákonný obsah')}</label>}
           <div className="fld"><label htmlFor="rcon">{ill ? tr('Jméno a e-mail (abychom ti mohli odpovědět)') : tr('Kontakt pro odpověď (nepovinné)')}</label><input id="rcon" type="text" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200} placeholder={tr('e-mail')} autoComplete="email" /></div>
           <input ref={hp} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
           {ill && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} style={{ marginTop: 3 }} />{tr('V dobré víře prohlašuji, že jsou uvedené údaje a tvrzení pravdivé a úplné.')}</label>}
@@ -170,7 +197,7 @@ export function StaticPage({ kind, go, onContact }) {
     body = (<>
       <p style={P}>{en ? 'We collect as little as possible. You can browse the calendar without an account and without cookies.' : 'Sbíráme co nejméně. Kalendář můžeš procházet bez účtu a bez cookies.'}</p>
       <h2 style={H2}>{en ? 'Controller' : 'Správce'}</h2>
-      <p style={P}>{en ? 'Rundar is run by Jan Schulhof, a private individual. Contact: ahoj@rundar.run or the “Contact us” form at the bottom of every page.' : 'Rundar provozuje Jan Schulhof jako fyzická osoba. Kontakt: ahoj@rundar.run nebo formulář „Napsat nám“ v patičce každé stránky.'}</p>
+      <p style={P}>{en ? 'Rundar is run by Jan Schulhof, a private individual. Contact: ahoj@rundar.run.' : 'Rundar provozuje Jan Schulhof jako fyzická osoba. Kontakt: ahoj@rundar.run.'}</p>
       <h2 style={H2}>{en ? 'What we process and why' : 'Co zpracováváme a proč'}</h2>
       <ul style={{ ...P, paddingLeft: 20 }}>
         <li><b>{en ? 'Account' : 'Účet'}</b> – {en ? 'e-mail, name and the races you saved, so you can log in and keep your calendar (performance of a contract). Stored with Supabase (database and login provider).' : 'e-mail, jméno a uložené závody, abys se mohl(a) přihlásit a mít svůj kalendář (plnění smlouvy). Uloženo u Supabase (databáze a přihlašování).'}</li>
@@ -189,7 +216,7 @@ export function StaticPage({ kind, go, onContact }) {
       <h2 style={H2}>{en ? 'How long' : 'Jak dlouho'}</h2>
       <p style={P}>{en ? 'Account data until you delete the account; Strava data at most 7 days since the last refresh; reports and the log of handled e-mails at most 2 years.' : 'Údaje účtu do zrušení účtu, data ze Stravy nejdéle 7 dní od posledního obnovení, hlášení a záznamy o vyřízených e-mailech nejdéle 2 roky.'}</p>
       <h2 style={H2}>{en ? 'Your rights' : 'Tvoje práva'}</h2>
-      <p style={P}>{en ? 'You can delete your account yourself in My profile (“Delete account”). You can also ask for access, correction, deletion, restriction or a portable copy of your data, object to processing, and complain to the Czech Data Protection Office (uoou.gov.cz). Write to ahoj@rundar.run or via the form – we’ll handle it within 30 days.' : 'Účet smažeš sám/sama v Můj profil tlačítkem „Smazat účet“. Můžeš také požádat o přístup k údajům, jejich opravu, smazání, omezení nebo kopii k přenesení, vznést námitku a stěžovat si u Úřadu pro ochranu osobních údajů (uoou.gov.cz). Napiš nám na ahoj@rundar.run nebo přes formulář – vyřídíme do 30 dnů.'}</p>
+      <p style={P}>{en ? 'You can delete your account yourself in My profile (“Delete account”). You can also ask for access, correction, deletion, restriction or a portable copy of your data, object to processing, and complain to the Czech Data Protection Office (uoou.gov.cz). Write to ahoj@rundar.run – we’ll handle it within 30 days.' : 'Účet smažeš sám/sama v Můj profil tlačítkem „Smazat účet“. Můžeš také požádat o přístup k údajům, jejich opravu, smazání, omezení nebo kopii k přenesení, vznést námitku a stěžovat si u Úřadu pro ochranu osobních údajů (uoou.gov.cz). Napiš nám na ahoj@rundar.run – vyřídíme do 30 dnů.'}</p>
       <p style={{ ...P, fontSize: 13, color: '#5A5F66' }}>{en ? 'Valid from 26 December 2026.' : 'Platné od 26. 12. 2026.'}</p>
       <button className="btn" onClick={onContact}>{tr('Napsat nám')}</button>
     </>)
@@ -204,7 +231,7 @@ export function StaticPage({ kind, go, onContact }) {
       <h2 style={H2}>{en ? 'Moderation and illegal content' : 'Moderace a nezákonný obsah'}</h2>
       <p style={P}>{en ? 'Visitors can add races and PDFs. We hide or remove anything that breaks these terms or the law: made-up or duplicate races, advertising, spam, offensive content, files shared without permission and personal data that should not be public.' : 'Návštěvníci mohou přidávat závody a PDF. Skryjeme nebo odstraníme, co porušuje tyto podmínky nebo zákon: vymyšlené nebo zdvojené závody, reklamu, spam, urážky, soubory sdílené bez oprávnění a osobní údaje, které veřejné být nemají.'}</p>
       <p style={P}>{en ? 'How we decide: when several people report a race as made-up, cancelled, duplicate or spam, it is automatically flagged and later hidden. Added races and reports are also checked by an AI tool, which may hide clear duplicates and made-up races. Reports of illegal content are decided by the operator.' : 'Jak rozhodujeme: když víc lidí nahlásí závod jako vymyšlený, zrušený, zdvojený nebo spam, automaticky se označí a později skryje. Přidané závody a hlášení kontroluje i nástroj umělé inteligence, který může skrýt jasné duplicity a vymyšlené závody. O hlášeních nezákonného obsahu rozhoduje provozovatel.'}</p>
-      <p style={P}>{en ? 'Reporting: use “Report an error” at a race, or “Contact us” in the footer and tick “I’m reporting illegal content”. Say what is wrong, why and where. If you leave an e-mail, we confirm receipt and tell you the decision.' : 'Nahlášení: tlačítko „Nahlásit chybu“ u závodu, nebo „Napsat nám“ v patičce a zaškrtnout „Nahlašuji nezákonný obsah“. Napiš, co je špatně, proč a kde to je. Když necháš e-mail, potvrdíme přijetí a sdělíme rozhodnutí.'}</p>
+      <p style={P}>{en ? 'Reporting: use “Report an error” at a race, or write to ahoj@rundar.run. Say what is wrong, why and where. If you leave an e-mail, we confirm receipt and tell you the decision.' : 'Nahlášení: tlačítko „Nahlásit chybu“ u závodu, nebo e-mail na ahoj@rundar.run. Napiš, co je špatně, proč a kde to je. Když necháš e-mail, potvrdíme přijetí a sdělíme rozhodnutí.'}</p>
       <p style={P}>{en ? 'If we hide a race you added while signed in, you will see the reason in My profile. If you disagree, write to us and we will look at it again; you can also turn to a court.' : 'Když skryjeme závod, který jsi přidal(a) přihlášený(á), důvod uvidíš v Můj profil. Pokud nesouhlasíš, napiš nám a posoudíme to znovu; můžeš se obrátit i na soud.'}</p>
       <p style={P}>{en ? 'Single point of contact for users and authorities (Digital Services Act): ahoj@rundar.run, in Czech or English.' : 'Kontaktní místo pro uživatele i úřady (nařízení o digitálních službách): ahoj@rundar.run, česky nebo anglicky.'}</p>
       <h2 style={H2}>{en ? 'Account' : 'Účet'}</h2>
