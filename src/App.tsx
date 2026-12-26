@@ -261,6 +261,7 @@ export default function App() {
     const msg = await resetPassword(email)
     setAuth((a) => ({ ...a, info: msg, error: '' }))
   }
+  function onDeleted() { setUser(null); setSavedState([]); dropFy(); setS((p) => ({ ...p, view: 'seznam' })); toast(tr('Účet je smazaný. Díky, že jsi s námi běhal(a).')) }
   async function doLogout() { await signOut(); setUser(null); setSavedState([]); dropFy(); if (s.view === 'muj') setS((p) => ({ ...p, view: 'seznam' })) }
 
   async function toggleSave(id) {
@@ -653,7 +654,7 @@ export default function App() {
             </div>
           )}
 
-          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary} mine={RACES.filter((r) => r.submitter && user && r.submitter === user.id)} onEdit={(r) => setEditRow(r.row)}
+          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary} mine={RACES.filter((r) => r.submitter && user && r.submitter === user.id)} onDeleted={onDeleted} onEdit={(r) => setEditRow(r.row)}
             onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} /></Suspense>}
           {isMuj && <ForYou list={forYou} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} title={tr('Doporučeno do tvého kalendáře')} />}
           {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Můj kalendář')}</h2>}
@@ -757,6 +758,7 @@ export default function App() {
             <button className="btn" disabled={auth.busy} onClick={doEmail} style={{ width: '100%', minHeight: 46, fontSize: 15 }}>{auth.busy ? 'Moment…' : isReg ? tr('Vytvořit účet') : tr('Přihlásit se')}</button>
             {!isReg && <button className="linkbtn" onClick={doReset} style={{ alignSelf: 'center', fontWeight: 500, fontSize: 13 }}>{tr('Zapomenuté heslo? Pošleme odkaz na e-mail')}</button>}
             <p style={{ margin: 0, fontSize: 14, textAlign: 'center', color: '#4A4F56' }}>{isReg ? tr('Už máš účet?') : tr('Ještě nemáš účet?')} <button className="linkbtn" onClick={() => setAuth((a) => ({ ...a, mode: isReg ? 'login' : 'register', error: '', info: '' }))}>{isReg ? tr('Přihlas se') : 'Zaregistruj se'}</button></p>
+            {(isReg || PROVIDERS.length > 0) && <p style={{ margin: 0, fontSize: 12.5, color: '#5A5F66', lineHeight: 1.5, textAlign: 'center' }}>{tr('Založením účtu souhlasíš s ')}<a href="/podminky/" target="_blank" style={{ color: '#C2410C' }}>{tr('podmínkami')}</a>{tr('. Jak nakládáme s údaji, popisuje ')}<a href="/ochrana-udaju/" target="_blank" style={{ color: '#C2410C' }}>{tr('ochrana osobních údajů')}</a>.</p>}
             {DEMO && <p style={{ margin: 0, fontSize: 12, color: '#5A5F66', lineHeight: 1.5, borderTop: '1px solid #EEECE5', paddingTop: 12 }}>{tr('Testovací verze: přihlášení zatím běží jen v tomto prohlížeči, nic se neodesílá.')}</p>}
             </>)}
           </div>

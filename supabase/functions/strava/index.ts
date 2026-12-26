@@ -24,13 +24,14 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Nejsi přihlášený.' }, 401)
     const body = await req.json().catch(() => ({}))
     const action = body.action
+    const v2 = Number(body.v || 1) >= 2 // nový web: jen běhy viditelné ostatním a vždy čerstvá kopie posledních 180 dní
 
     if (action === 'authorize_url') {
       if (!ALLOWED_REDIRECT.test(body.redirect_uri || '')) return json({ error: 'Neplatná návratová adresa.' }, 400)
       const u = new URL('https://www.strava.com/oauth/authorize')
       u.searchParams.set('client_id', CID); u.searchParams.set('redirect_uri', body.redirect_uri)
       u.searchParams.set('response_type', 'code'); u.searchParams.set('approval_prompt', 'auto')
-      u.searchParams.set('scope', 'read,activity:read_all'); u.searchParams.set('state', String(body.state || ''))
+      u.searchParams.set('scope', v2 ? 'read,activity:read' : 'read,activity:read_all'); u.searchParams.set('state', String(body.state || ''))
       return json({ url: u.toString() })
     }
 
@@ -66,23 +67,38 @@ Deno.serve(async (req) => {
       }
       // poprvé 180 dní zpět, potom jen od posledního běhu (s rezervou 3 dny kvůli úpravám)
       const { data: last } = await admin.from('activities').select('start_date_local').eq('user_id', user.id).order('start_date_local', { ascending: false }).limit(1)
-      const after = last && last[0] ? Math.floor(new Date(last[0].start_date_local + 'Z').getTime() / 1000) - 3 * 86400 : Math.floor(Date.now() / 1000) - 180 * 86400
-      let page = 1, n = 0
+      const after = !v2 && last && last[0] ? Math.floor(new Date(last[0].start_date_local + 'Z').getTime() / 1000) - 3 * 86400 : Math.floor(Date.now() / 1000) - 180 * 86400
+      let page = 1, n = 0, full = false
+      const keep = new Set<number>()
       while (page <= 6) {
         const r = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&per_page=100&page=${page}`, { headers: { Authorization: 'Bearer ' + access } })
         if (r.status === 429) return json({ error: 'Strava teď omezuje počet dotazů – zkus to za 15 minut.', synced: n }, 429)
         if (!r.ok) return json({ error: 'Strava vrátila chybu ' + r.status, synced: n }, 502)
         const list = await r.json()
-        if (!Array.isArray(list) || !list.length) break
-        const rows = list.filter((a) => RUN_TYPES.has(a.sport_type || a.type)).map((a) => ({
+        if (!Array.isArray(list) || !list.length) { full = true; break }
+        const rows = list.filter((a) => RUN_TYPES.has(a.sport_type || a.type) && !(v2 && (a.private || a.visibility === 'only_me'))).map((a) => ({
           user_id: user.id, id: a.id, source: 'strava', name: String(a.name || '').slice(0, 200), sport_type: a.sport_type || a.type,
           start_date_local: String(a.start_date_local || '').replace('Z', ''), distance: a.distance, moving_time: a.moving_time, elapsed_time: a.elapsed_time,
-          elev_gain: a.total_elevation_gain, avg_hr: a.average_heartrate ?? null, max_hr: a.max_heartrate ?? null, workout_type: a.workout_type ?? null,
+          elev_gain: a.total_elevation_gain, workout_type: a.workout_type ?? null,
         }))
         if (rows.length) { const { error } = await admin.from('activities').upsert(rows); if (error) return json({ error: error.message }, 500) }
-        n += rows.length
-        if (list.length < 100) break
+        n += rows.length; rows.forEach((x) => keep.add(Number(x.id)))
+        if (list.length < 100) { full = true; break }
         page++
+      }
+      // co Strava už nevrací (smazané, skryté, starší než 180 dní), nesmí zůstat ani u nás
+      if (v2 && full) {
+        const old: number[] = []
+        for (let i = 0; ; i += 1000) {
+          const { data, error } = await admin.from('activities').select('id').eq('user_id', user.id).eq('source', 'strava').order('id').range(i, i + 999)
+          if (error) return json({ error: error.message }, 500)
+          old.push(...(data || []).map((x) => Number(x.id)).filter((id) => !keep.has(id)))
+          if (!data || data.length < 1000) break
+        }
+        for (let i = 0; i < old.length; i += 200) {
+          const { error } = await admin.from('activities').delete().eq('user_id', user.id).eq('source', 'strava').in('id', old.slice(i, i + 200))
+          if (error) return json({ error: error.message }, 500)
+        }
       }
       await admin.from('strava_tokens').update({ last_sync: new Date().toISOString() }).eq('user_id', user.id)
       return json({ ok: true, synced: n })

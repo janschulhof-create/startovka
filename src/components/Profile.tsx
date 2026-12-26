@@ -2,10 +2,15 @@
 // Můj profil: úroveň, body, odznaky, rychlé akce (trénink, kalendář .ics)
 import { useEffect, useState } from 'react'
 import { tr } from '../lib/i18n'
-import { supabase } from '../lib/auth'
+import { supabase, callStrava, stravaStale, deleteAccount } from '../lib/auth'
 import { computeProfile } from '../lib/badges'
 
-export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary, mine = [], onEdit }) {
+export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary, mine = [], onEdit, onDeleted }) {
+  const [del, setDel] = useState({ open: false, busy: false, error: '' })
+  async function doDelete() {
+    setDel({ open: true, busy: true, error: '' })
+    try { await deleteAccount(); onDeleted() } catch (e) { setDel({ open: true, busy: false, error: e.message }) }
+  }
   const [extra, setExtra] = useState({ strava: false, activities: [], added: 0 })
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
@@ -18,6 +23,11 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
         supabase.from('user_races').select('id', { count: 'exact', head: true }).eq('submitter', user.id),
       ])
       if (!off) setExtra({ strava: !!st, activities: acts || [], added: count || 0 })
+      if (st && stravaStale(st.last_sync)) {
+        await callStrava('sync')
+        const { data: a2 } = await supabase.from('activities').select('start_date_local,distance').gte('start_date_local', '2026-01-01').limit(3000)
+        if (!off) setExtra({ strava: true, activities: a2 || [], added: count || 0 })
+      }
     })().catch(() => {})
     return () => { off = true }
   }, [user && user.id])
@@ -80,6 +90,20 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
         </div>
         {badges.length > 10 && <button className="linkbtn" onClick={() => setShowAll(!showAll)} style={{ alignSelf: 'flex-start' }}>{showAll ? tr('Méně odznaků') : tr('Zobrazit všechny odznaky') + ' (' + badges.length + ')'}</button>}
       </section>
+      {user && user.method !== 'demo' && <section aria-labelledby="acc-h" style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+        <h2 id="acc-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Účet a soukromí')}</h2>
+        <p style={{ margin: 0, fontSize: 14, color: '#5A5F66' }}>{tr('Přihlášený účet: ')}<span className="notranslate" translate="no">{user.email}</span> · <a href="/ochrana-udaju/" onClick={(e) => { e.preventDefault(); go('/ochrana-udaju/') }} style={{ color: '#C2410C' }}>{tr('Ochrana osobních údajů')}</a></p>
+        {!del.open ? <button className="ghost" onClick={() => setDel({ open: true, busy: false, error: '' })} style={{ minHeight: 38, fontSize: 13.5, color: '#B42318' }}>{tr('Smazat účet')}</button> : (
+          <div role="alertdialog" aria-labelledby="del-h" style={{ background: '#fff', border: '1px solid #F0B8B2', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 560 }}>
+            <b id="del-h">{tr('Opravdu smazat účet?')}</b>
+            <span style={{ fontSize: 14, lineHeight: 1.55 }}>{tr('Smažeme tvůj účet, uložené závody, výsledky i data ze Stravy. Nejde to vrátit. Závody, které jsi přidal(a), zůstanou v kalendáři bez vazby na tebe.')}</span>
+            {del.error && <span role="alert" style={{ fontSize: 14, color: '#B42318' }}>{del.error}</span>}
+            <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn" disabled={del.busy} onClick={doDelete} style={{ background: '#B42318', borderColor: '#B42318' }}>{del.busy ? tr('Mažu…') : tr('Ano, smazat účet')}</button>
+              <button className="ghost" disabled={del.busy} onClick={() => setDel({ open: false, busy: false, error: '' })}>{tr('Zrušit')}</button>
+            </span>
+          </div>)}
+      </section>}
     </>
   )
 }

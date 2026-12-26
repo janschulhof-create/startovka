@@ -24,6 +24,24 @@ function ls<T>(k: string, fallback: T): T {
 function lsSet(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
 function lsDel(k: string) { try { localStorage.removeItem(k) } catch { /* ignore */ } }
 
+/** Volání napojení na Stravu. v: 2 = jen běhy viditelné ostatním a vždy čerstvá kopie. */
+export async function callStrava(action: string, extra: Record<string, unknown> = {}) {
+  const { data, error } = await supabase!.functions.invoke('strava', { body: { action, v: 2, ...extra } })
+  if (error) { let m = error.message; try { const j = await (error as any).context.json(); m = j.error || m } catch { /* ignore */ } throw new Error(m) }
+  if (data && data.error) throw new Error(data.error)
+  return data
+}
+/** Kopie dat ze Stravy starší než den se obnoví (podle pravidel Stravy smí být nejvýš 7 dní stará). */
+export const stravaStale = (last?: string | null) => !last || Date.now() - new Date(last).getTime() > 864e5
+
+/** Smaže účet i všechna data přihlášeného uživatele. */
+export async function deleteAccount(): Promise<void> {
+  const { data, error } = await supabase!.functions.invoke('account', { body: { action: 'delete', confirm: true } })
+  if (error) { let m = error.message; try { const j = await (error as any).context.json(); m = j.error || m } catch { /* ignore */ } throw new Error(m) }
+  if (data && data.error) throw new Error(data.error)
+  await supabase!.auth.signOut({ scope: 'local' }).catch(() => {})
+}
+
 export function setPendingSave(id: string | null) { if (id) lsSet(LS_PENDING, id); else lsDel(LS_PENDING) }
 export function takePendingSave(): string | null { const v = ls<string | null>(LS_PENDING, null); lsDel(LS_PENDING); return v }
 

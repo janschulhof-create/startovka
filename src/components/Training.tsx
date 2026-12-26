@@ -2,7 +2,7 @@
 /* Můj trénink – napojení na Stravu, stav běžce a doporučený plán. */
 import { useEffect, useMemo, useState } from 'react'
 import { tr, getLang } from '../lib/i18n'
-import { supabase } from '../lib/auth'
+import { supabase, callStrava, stravaStale } from '../lib/auth'
 import { analyze, fmtPace, fmtTime } from '../lib/training'
 
 const BOX = { background: '#FFFFFF', border: '1px solid #E2E0D8', borderRadius: 14, padding: '18px 20px' }
@@ -50,12 +50,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
   const [msg, setMsg] = useState('')
   const [demo, setDemo] = useState(false)
 
-  async function call(action, extra = {}) {
-    const { data, error } = await supabase.functions.invoke('strava', { body: { action, ...extra } })
-    if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m } catch { /* ignore */ } throw new Error(m) }
-    if (data && data.error) throw new Error(data.error)
-    return data
-  }
+  const call = callStrava
   async function loadAll() {
     if (!supabase || !user) return setSt((s) => ({ ...s, loading: false }))
     const { data: s } = await supabase.from('strava_status').select('*').maybeSingle()
@@ -63,10 +58,11 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
     const { data: a } = await supabase.from('activities').select('*').gte('start_date_local', since).order('start_date_local').limit(2000)
     setActs(a || [])
     setSt({ loading: false, connected: !!s, name: s?.athlete_name || '', lastSync: s?.last_sync || null })
+    return s
   }
   async function sync(quiet) {
     setBusy('sync'); if (!quiet) setMsg('')
-    try { const r = await call('sync'); setMsg(r.synced ? tr('Staženo běhů: ') + r.synced : tr('Vše je aktuální.')); await loadAll() } catch (e) { setMsg(e.message) }
+    try { const r = await call('sync'); if (!quiet) setMsg(r.synced ? tr('Staženo běhů: ') + r.synced : tr('Vše je aktuální.')); await loadAll() } catch (e) { setMsg(e.message) }
     setBusy('')
   }
   async function connect() {
@@ -100,7 +96,7 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
         .catch((e) => setMsg(e.message)).finally(() => { setBusy(''); loadAll() })
       return
     }
-    loadAll()
+    loadAll().then((s) => { if (s && stravaStale(s.last_sync)) sync(true) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
@@ -146,9 +142,10 @@ export default function Training({ user, openAuth, races, myRes, saved, go, myDi
           <h2 style={H}>{tr('Propoj Stravu')}</h2>
           <ul style={{ margin: '0 0 14px', paddingLeft: 20, lineHeight: 1.7, fontSize: 15 }}>
             <li>{tr('Stáhneme tvoje běhy za posledních 6 měsíců (jen běh, nic jiného).')}</li>
+            <li>{tr('Bereme název, datum, délku, čas a převýšení. Tep ani trasu neukládáme a běhy „Jen pro mě“ vynecháme.')}</li>
             <li>{tr('Spočítáme objem, formu a únavu a odhadneme tvoji výkonnost.')}</li>
             <li>{tr('Doporučíme trénink na příští týden – s ohledem na tvůj nejbližší závod z Mého kalendáře.')}</li>
-            <li>{tr('Data vidíš jen ty. Propojení můžeš kdykoli zrušit a data se smažou.')}</li>
+            <li>{tr('Data vidíš jen ty. Propojení můžeš kdykoli zrušit a data se smažou.')} <a href="/ochrana-udaju/" onClick={(e) => { e.preventDefault(); go('/ochrana-udaju/') }} style={{ color: '#C2410C' }}>{tr('Ochrana osobních údajů')}</a></li>
           </ul>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <button className="btn" disabled={!!busy} onClick={connect} style={{ background: STRAVA, borderColor: STRAVA }}>{busy === 'connect' ? tr('Přesměrovávám…') : tr('Propojit se Stravou')}</button>
