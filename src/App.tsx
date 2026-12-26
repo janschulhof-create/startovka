@@ -23,7 +23,7 @@ const BlogList = lazy(() => import('./components/Blog').then((m) => ({ default: 
 const BlogPost = lazy(() => import('./components/Blog').then((m) => ({ default: m.BlogPost })))
 import { supabase } from './lib/auth'
 import { applyFeed } from './lib/feed'
-import { useInfo } from './lib/info'
+import { describeRace } from './lib/describe'
 import { StaticPage, RaceDetail, ReportModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
 
 const INITIAL = {
@@ -783,14 +783,8 @@ function RaceSources({ src }) {
 
 function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, initOpen = false }) {
   const [open, setOpen] = useState(initOpen)
-  const info = useInfo(r.id)
-  // popis závodu: v seznamu 2 řádky (místo je rezervované předem), na stránce závodu celý i se zdrojem
-  const desc = info === null ? null : (
-    <>
-      <p className={initOpen ? 'rdesc full' : 'rdesc'}>{info || ''}</p>
-      {initOpen && info && <p className="rdesc-src">{tr('Popis od pořadatele, zdroj: ')}<a href={(r.src.find((x) => /ceskybeh\.cz/.test(x[1])) || [])[1] || r.web} target="_blank" rel="noopener">{tr('termínovka ČAS')}</a></p>}
-    </>
-  )
+  // vlastní popis složený z údajů o závodě – jen na stránce závodu (v seznamu by opakoval kartu)
+  const desc = initOpen ? <p className="rdesc full">{describeRace(r, regionLabel(r.region), getLang())}</p> : null
   const nameLink = (st) => <><a href={'/zavod/' + r.id + '/'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen && onOpen() }} style={{ color: 'inherit', textDecoration: 'none', ...st }}>{r.name}</a>{RECOMMENDED.has(r.id) && <span className="recb">★ TOP</span>}{FORYOU.has(r.id) && <span className="recb fyb">👍 {tr('Pro tebe')}</span>}</>
   const warn = r.reported >= 2 ? <span className="tag" style={{ background: '#FDECEC', color: '#912018', marginLeft: 6 }}>{tr('⚠ Nahlášeno jako možná zrušené – ověř u pořadatele')}</span> : null
   const d = new Date(r.from + 'T12:00:00')
@@ -835,7 +829,6 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
           <div style={{ minWidth: 0, flex: 1 }}>
             <h3>{nameLink()}</h3>
             <p className="mplace">{r.place.split(' – ')[0]} · {km <= 5 ? 'kousek od tebe' : '≈ ' + km + ' km'}{r.start ? ' · ' + r.start : ''}</p>
-            {!initOpen && desc}
             <div className="mtrk">
               <span className={'surf s-' + r.surface}>{SURFLAB[r.surface] || r.surface}</span>
               {r.tracks.slice(0, 4).map((t, i) => <span key={i} className="trk"><b>{fmtKm(t[0])} km</b></span>)}

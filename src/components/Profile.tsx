@@ -12,6 +12,7 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
     try { await deleteAccount(); onDeleted() } catch (e) { setDel({ open: true, busy: false, error: e.message }) }
   }
   const [extra, setExtra] = useState({ strava: false, activities: [], added: 0 })
+  const [hid, setHid] = useState([])
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     if (!supabase || !user || user.method === 'demo') return
@@ -23,6 +24,7 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
         supabase.from('user_races').select('id', { count: 'exact', head: true }).eq('submitter', user.id),
       ])
       if (!off) setExtra({ strava: !!st, activities: acts || [], added: count || 0 })
+      supabase.from('user_races').select('id,name,date_from,hide_reason').eq('submitter', user.id).eq('hidden', true).not('hide_reason', 'is', null).then(({ data }) => { if (!off) setHid(data || []) })
       if (st && stravaStale(st.last_sync)) {
         await callStrava('sync')
         const { data: a2 } = await supabase.from('activities').select('start_date_local,distance').gte('start_date_local', '2026-01-01').limit(3000)
@@ -75,6 +77,11 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
             <span style={{ minWidth: 0 }}><b>{r.name}</b><br /><span style={{ fontSize: 13.5, color: '#5A5F66' }}>{r.from.split('-').reverse().map(Number).join('. ')} · {r.place}</span></span>
             <button className="ghost" onClick={() => onEdit(r)} style={{ minHeight: 38, fontSize: 13.5, flexShrink: 0 }}>{tr('Upravit')}</button>
           </div>))}
+      </section>}
+      {hid.length > 0 && <section aria-labelledby="hid-h" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <h2 id="hid-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Skryté závody')}</h2>
+        {hid.map((r) => <div key={r.id} style={{ background: '#fff', border: '1px solid #E2E0D8', borderRadius: 12, padding: '10px 14px', fontSize: 14, lineHeight: 1.5 }}><b>{r.name}</b> · {r.date_from.split('-').reverse().map(Number).join('. ')}<br />{tr('Důvod: ')}{r.hide_reason}</div>)}
+        <p style={{ margin: 0, fontSize: 13.5, color: '#5A5F66' }}>{tr('Nesouhlasíš? Napiš na ahoj@rundar.run a posoudíme to znovu.')}</p>
       </section>}
       <section aria-labelledby="bdg-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="feat-head"><h2 id="bdg-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Odznaky')}</h2><span style={{ fontSize: 14, color: '#5A5F66' }}>{tr('Body získáš za odznaky, doběhnuté a potvrzené závody i zapsané výsledky.')}</span></div>

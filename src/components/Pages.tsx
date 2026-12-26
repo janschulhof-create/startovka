@@ -45,6 +45,7 @@ const REASONS = [
   ['misto', 'Špatné místo'],
   ['duplicita', 'Je tu dvakrát'],
   ['spam', 'Spam / nevhodný obsah'],
+  ['nezakonny', 'Nezákonný obsah (autorská práva, osobní údaje…)'],
   ['jine', 'Něco jiného'],
 ]
 
@@ -55,11 +56,16 @@ export function ReportModal({ race, onClose }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
+  const [illegal, setIllegal] = useState(false)
+  const [sure, setSure] = useState(false)
   const hp = useRef(null)
+  const ill = race ? reason === 'nezakonny' : illegal
   async function send() {
     setMsg('')
     if (!reason) return setMsg(tr('Vyber, co je špatně.'))
     if (!race && note.trim().length < 5) return setMsg(tr('Napiš nám pár slov.'))
+    if (ill && note.trim().length < 20) return setMsg(tr('Popiš prosím, co je nezákonné a proč, a kde to je (odkaz).'))
+    if (ill && !sure) return setMsg(tr('Potvrď prosím, že jsou údaje podle tebe pravdivé.'))
     if (hp.current && hp.current.value) { setDone(true); return }
     const LK = 'startovka.reports'; let log = []
     try { log = JSON.parse(localStorage.getItem(LK) || '[]').filter((x) => x.t > Date.now() - 864e5) } catch { /* ignore */ }
@@ -67,7 +73,7 @@ export function ReportModal({ race, onClose }) {
     if (log.length >= 15) return setMsg(tr('Dnes už jsi poslal(a) hodně hlášení, zkus to prosím zítra.'))
     if (!supabase) return setMsg(tr('Odesílání funguje jen na ostrém webu.'))
     setBusy(true)
-    const { error } = await supabase.from('race_reports').insert({ race_id: race ? race.id : null, reason, note: note.trim().slice(0, 1000) || null, contact: contact.trim().slice(0, 200) || null, client: clientId() })
+    const { error } = await supabase.from('race_reports').insert({ race_id: race ? race.id : null, reason: ill ? 'jine' : reason, note: ((ill ? '[NEZÁKONNÝ OBSAH] ' : '') + note.trim()).slice(0, 1000) || null, contact: contact.trim().slice(0, 200) || null, client: clientId() })
     setBusy(false)
     if (error) return setMsg(tr('Odeslání se nepovedlo: ') + error.message)
     try { localStorage.setItem(LK, JSON.stringify([...log, { id: race ? race.id : '', t: Date.now() }])) } catch { /* ignore */ }
@@ -84,15 +90,17 @@ export function ReportModal({ race, onClose }) {
           <button className="xbtn" onClick={onClose} aria-label={tr('Zavřít')}>✕</button>
         </div>
         {done ? (<>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>{race ? tr('Díky! Hlášení jsme dostali. Když stejný problém nahlásí víc lidí, závod se automaticky označí nebo skryje.') : tr('Díky za zprávu! Pokud jsi nechal(a) kontakt, ozveme se.')}</p>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>{ill ? tr('Hlášení nezákonného obsahu jsme přijali. Posoudí ho provozovatel, ne automat. Pokud jsi nechal(a) e-mail, dáme ti vědět, jak jsme rozhodli a proč.') : race ? tr('Díky! Hlášení jsme dostali. Když stejný problém nahlásí víc lidí, závod se automaticky označí nebo skryje.') : tr('Díky za zprávu! Pokud jsi nechal(a) kontakt, ozveme se.')}</p>
           <button className="btn" onClick={onClose}>{tr('Zavřít')}</button>
         </>) : (<>
           {race && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {REASONS.map(([id, l]) => <label key={id} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 15, minHeight: 34, cursor: 'pointer' }}><input type="radio" name="reason" checked={reason === id} onChange={() => setReason(id)} />{tr(l)}</label>)}
           </div>}
-          <div className="fld"><label htmlFor="rnote">{race ? tr('Poznámka (nepovinné)') : tr('Zpráva')}</label><textarea id="rnote" rows={race ? 3 : 5} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={race ? tr('Např. správné datum je 12. 4.') : tr('Nápad, chyba, žádost o odstranění údajů…')} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: 10, resize: 'vertical' }} /></div>
-          <div className="fld"><label htmlFor="rcon">{tr('Kontakt pro odpověď (nepovinné)')}</label><input id="rcon" type="text" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200} placeholder={tr('e-mail')} autoComplete="email" /></div>
+          <div className="fld"><label htmlFor="rnote">{ill ? tr('Co je nezákonné, proč a kde to je') : race ? tr('Poznámka (nepovinné)') : tr('Zpráva')}</label><textarea id="rnote" rows={race ? 3 : 5} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={race ? tr('Např. správné datum je 12. 4.') : tr('Nápad, chyba, žádost o odstranění údajů…')} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, padding: 10, resize: 'vertical' }} /></div>
+          {!race && <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={illegal} onChange={(e) => setIllegal(e.target.checked)} />{tr('Nahlašuji nezákonný obsah')}</label>}
+          <div className="fld"><label htmlFor="rcon">{ill ? tr('Jméno a e-mail (abychom ti mohli odpovědět)') : tr('Kontakt pro odpověď (nepovinné)')}</label><input id="rcon" type="text" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200} placeholder={tr('e-mail')} autoComplete="email" /></div>
           <input ref={hp} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+          {ill && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} style={{ marginTop: 3 }} />{tr('V dobré víře prohlašuji, že jsou uvedené údaje a tvrzení pravdivé a úplné.')}</label>}
           {msg && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{msg}</p>}
           <button className="btn" disabled={busy} onClick={send} style={{ minHeight: 46 }}>{busy ? tr('Odesílám…') : tr('Odeslat')}</button>
           <p style={{ margin: 0, fontSize: 12, color: '#5A5F66' }}>{tr('Kontakt použijeme jen k odpovědi. Víc v sekci Ochrana osobních údajů.')}</p>
@@ -193,6 +201,12 @@ export function StaticPage({ kind, go, onContact }) {
       <p style={P}>{en ? 'We gather races from public sources and from runners. Dates, distances and other details may change or be inaccurate – always check them with the organiser. We are not the organiser of any race and are not liable for its cancellation, changes or for damage caused by relying on the data.' : 'Závody přebíráme z veřejných zdrojů a od běžců. Termíny, tratě a další údaje se mohou změnit nebo být nepřesné – vždy je ověř u pořadatele. Nejsme pořadatelem žádného závodu a neodpovídáme za jeho zrušení, změny ani za škodu vzniklou spolehnutím na údaje.'}</p>
       <h2 style={H2}>{en ? 'Adding races and reports' : 'Přidávání závodů a hlášení'}</h2>
       <p style={P}>{en ? 'Add only real running races and true information. No advertising, spam or offensive content. We may edit, hide or delete any added content without notice. Races reported by several people may be hidden automatically. Upload only PDFs you are allowed to share; on a justified request we remove them.' : 'Přidávej jen skutečné běžecké závody a pravdivé údaje. Žádná reklama, spam ani urážlivý obsah. Přidaný obsah můžeme bez upozornění upravit, skrýt nebo smazat. Závody, které nahlásí víc lidí, se mohou automaticky skrýt. Nahrávej jen PDF, která smíš sdílet; na oprávněnou žádost je odstraníme.'}</p>
+      <h2 style={H2}>{en ? 'Moderation and illegal content' : 'Moderace a nezákonný obsah'}</h2>
+      <p style={P}>{en ? 'Visitors can add races and PDFs. We hide or remove anything that breaks these terms or the law: made-up or duplicate races, advertising, spam, offensive content, files shared without permission and personal data that should not be public.' : 'Návštěvníci mohou přidávat závody a PDF. Skryjeme nebo odstraníme, co porušuje tyto podmínky nebo zákon: vymyšlené nebo zdvojené závody, reklamu, spam, urážky, soubory sdílené bez oprávnění a osobní údaje, které veřejné být nemají.'}</p>
+      <p style={P}>{en ? 'How we decide: when several people report a race as made-up, cancelled, duplicate or spam, it is automatically flagged and later hidden. Added races and reports are also checked by an AI tool, which may hide clear duplicates and made-up races. Reports of illegal content are decided by the operator.' : 'Jak rozhodujeme: když víc lidí nahlásí závod jako vymyšlený, zrušený, zdvojený nebo spam, automaticky se označí a později skryje. Přidané závody a hlášení kontroluje i nástroj umělé inteligence, který může skrýt jasné duplicity a vymyšlené závody. O hlášeních nezákonného obsahu rozhoduje provozovatel.'}</p>
+      <p style={P}>{en ? 'Reporting: use “Report an error” at a race, or “Contact us” in the footer and tick “I’m reporting illegal content”. Say what is wrong, why and where. If you leave an e-mail, we confirm receipt and tell you the decision.' : 'Nahlášení: tlačítko „Nahlásit chybu“ u závodu, nebo „Napsat nám“ v patičce a zaškrtnout „Nahlašuji nezákonný obsah“. Napiš, co je špatně, proč a kde to je. Když necháš e-mail, potvrdíme přijetí a sdělíme rozhodnutí.'}</p>
+      <p style={P}>{en ? 'If we hide a race you added while signed in, you will see the reason in My profile. If you disagree, write to us and we will look at it again; you can also turn to a court.' : 'Když skryjeme závod, který jsi přidal(a) přihlášený(á), důvod uvidíš v Můj profil. Pokud nesouhlasíš, napiš nám a posoudíme to znovu; můžeš se obrátit i na soud.'}</p>
+      <p style={P}>{en ? 'Single point of contact for users and authorities (Digital Services Act): ahoj@rundar.run, in Czech or English.' : 'Kontaktní místo pro uživatele i úřady (nařízení o digitálních službách): ahoj@rundar.run, česky nebo anglicky.'}</p>
       <h2 style={H2}>{en ? 'Account' : 'Účet'}</h2>
       <p style={P}>{en ? 'Keep your password safe. You can delete your account at any time in My profile.' : 'Heslo si chraň. Účet můžeš kdykoli smazat v Můj profil.'}</p>
       <h2 style={H2}>{en ? 'Sources and rights' : 'Zdroje a práva'}</h2>

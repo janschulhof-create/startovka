@@ -71,9 +71,10 @@ function isoStart(d, t) {
   return m ? d + 'T' + m[1].padStart(2, '0') + ':' + m[2] + ':00' + pragueOffset(d) : d
 }
 const FEAT_IMG = { 'js-winter-skyrace': '/featured/jested-winter-skyrace.jpg', 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13': '/featured/trailova-zavist.jpg', 'cb-silvestrovsky-beh-okolo-3-prehrad-2026': '/featured/silvestr-3-prehrady.jpg' }
-// popisy závodů od pořadatelů (scripts/fetch-info.mjs → public/info.json, ve vite buildu zkopírováno do dist)
-let INFO = {}
-try { INFO = JSON.parse(fs.readFileSync(path.join(DIST, 'info.json'), 'utf8')) } catch { /* bez popisů */ }
+// vlastní popisy závodů složené z údajů (stejné jako na stránce závodu)
+const tmpD = path.join('node_modules', '.cache', 'describe.prerender.mjs')
+await build({ entryPoints: ['src/lib/describe.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpD, logLevel: 'silent' })
+const { describeRace } = await import(path.resolve(tmpD) + '?t=' + Date.now())
 const short = (t, n = 155) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + '…')
 const urls = [SITE + '/']
 let n = 0
@@ -81,8 +82,8 @@ for (const r of RACES) {
   const p = '/zavod/' + r.id + '/'
   const when = fmt(r.from) + (r.to ? ' – ' + fmt(r.to) : '')
   const title = r.name + ' – ' + when + ', ' + r.place + ' | Rundar'
-  const info = INFO[r.id] || ''
-  const desc = info ? short(r.name + ' ' + when + ', ' + r.place + ': ' + info) : 'Běžecký závod ' + r.name + ' ' + when + ' (' + r.place + ', ' + regionLabel(r.region) + ')' + (r.tracks.length ? '. Tratě: ' + km(r) : '') + '. Přihláška, navigace a výsledky na Rundaru.'
+  const info = describeRace(r, regionLabel(r.region))
+  const desc = 'Běžecký závod ' + r.name + ' ' + when + ' (' + r.place + ', ' + regionLabel(r.region) + ')' + (r.tracks.length ? '. Tratě: ' + km(r) : '') + '. Přihláška, navigace a výsledky na Rundaru.'
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
   const orgName = r.organizer || (r.webOwn && host(r.web)) || ''
   const fee = String(r.fee || '')
