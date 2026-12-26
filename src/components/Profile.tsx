@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { tr } from '../lib/i18n'
 import { supabase, callStrava, stravaStale, deleteAccount } from '../lib/auth'
 import { computeProfile } from '../lib/badges'
+import Notify from './Notify'
 
-export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary, mine = [], onEdit, onDeleted }) {
+export default function Profile({ user, initials, savedRaces, myRes, myDist, today, go, onIcs, onBack, summary, mine = [], onEdit, onDeleted, home }) {
   const [del, setDel] = useState({ open: false, busy: false, error: '' })
   async function doDelete() {
     setDel({ open: true, busy: true, error: '' })
@@ -97,6 +98,7 @@ export default function Profile({ user, initials, savedRaces, myRes, myDist, tod
         </div>
         {badges.length > 10 && <button className="linkbtn" onClick={() => setShowAll(!showAll)} style={{ alignSelf: 'flex-start' }}>{showAll ? tr('Méně odznaků') : tr('Zobrazit všechny odznaky') + ' (' + badges.length + ')'}</button>}
       </section>
+      {supabase && user && user.method !== 'demo' && <Notify home={home} />}
       {user && user.method !== 'demo' && <section aria-labelledby="acc-h" style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
         <h2 id="acc-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Účet a soukromí')}</h2>
         <p style={{ margin: 0, fontSize: 14, color: '#5A5F66' }}>{tr('Přihlášený účet: ')}<span className="notranslate" translate="no">{user.email}</span> · <a href="/ochrana-udaju/" onClick={(e) => { e.preventDefault(); go('/ochrana-udaju/') }} style={{ color: '#C2410C' }}>{tr('Ochrana osobních údajů')}</a></p>

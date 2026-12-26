@@ -104,6 +104,27 @@ for (const r of RACES) {
   if ((r.to || r.from) >= today) urls.push(SITE + p)
   n++
 }
+// přehledy podle kraje, města, měsíce, délky a typu
+const tmpL = path.join('node_modules', '.cache', 'landing.prerender.mjs')
+await build({ entryPoints: ['src/lib/landing.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpL, logLevel: 'silent' })
+const { landings, introOf, GROUPS, regionPath, monthPath, monthName } = await import(path.resolve(tmpL) + '?t=' + Date.now())
+const LAND = landings(RACES, today)
+{
+  const wrap = (b) => '<main style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px"><p><a href="/">Rundar</a> · <a href="/zavody/">Přehledy závodů</a></p>' + b + '</main>'
+  const nav = (not) => GROUPS.map(([g, cs]) => { const l = LAND.filter((x) => x.group === g && x !== not); return l.length ? '<h2>' + cs + '</h2><p>' + l.map((x) => '<a href="' + x.path + '">' + esc(x.label) + '</a> (' + x.races.length + ')').join(' · ') + '</p>' : '' }).join('')
+  page('/zavody/', 'Běžecké závody podle kraje, města a měsíce | Rundar', 'Přehled běžeckých závodů v Česku podle krajů, měst, měsíců a délky tratí. Termíny, tratě, mapa a odkazy na přihlášky.', wrap('<h1>Běžecké závody podle kraje, města a měsíce</h1>' + nav(null)))
+  urls.push(SITE + '/zavody/')
+  for (const l of LAND) {
+    const ld = [{ '@context': 'https://schema.org', '@type': 'ItemList', name: l.h1, numberOfItems: l.races.length, itemListElement: l.races.slice(0, 50).map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/zavod/' + r.id + '/', name: r.name })) },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Rundar', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'Přehledy závodů', item: SITE + '/zavody/' }, { '@type': 'ListItem', position: 3, name: l.h1, item: SITE + l.path }] }]
+    const y0 = l.races[0].from.slice(0, 4), y1 = l.races[l.races.length - 1].from.slice(0, 4)
+    page(l.path, l.h1 + (l.group === 'mesice' ? '' : ' ' + (y0 === y1 ? y0 : y0 + '–' + y1)) + ' – termíny a přihlášky | Rundar', short(introOf(l), 158),
+      wrap('<h1>' + esc(l.h1) + '</h1><p>' + esc(introOf(l)) + '</p><ul>' + l.races.map((r) => '<li>' + esc(fmt(r.from)) + ' – <a href="/zavod/' + r.id + '/">' + esc(r.name) + '</a>, ' + esc(r.place) + (r.tracks.length ? ' (' + esc(km(r)) + ')' : '') + '</li>').join('') + '</ul>' + nav(l)),
+      '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>')
+    urls.push(SITE + l.path)
+  }
+  console.log('prerender: přehledů ' + LAND.length)
+}
 const STATIC = [
   ['/o-projektu/', 'O projektu a zdroje dat | Rundar', 'Odkud Rundar bere závody, jak funguje a kdo za ním stojí.'],
   ['/ochrana-udaju/', 'Ochrana osobních údajů | Rundar', 'Jak Rundar nakládá s osobními údaji (GDPR).'],

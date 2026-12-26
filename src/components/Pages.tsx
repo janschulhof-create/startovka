@@ -38,6 +38,17 @@ export async function loadReports() {
   return ch
 }
 
+/** Kolik lidí má závod uložený (jen součty od 2 lidí, nikdy kdo). */
+export async function loadCounts() {
+  if (!supabase) return false
+  const { data } = await supabase.rpc('race_save_counts')
+  if (!Array.isArray(data)) return false
+  const m = {}; data.forEach((x) => { m[x.race_id] = Number(x.n) })
+  let ch = false
+  RACES.forEach((r) => { const n = m[r.id] || 0; if (n !== (r.going || 0)) { r.going = n; ch = true } })
+  return ch
+}
+
 const REASONS = [
   ['neexistuje', 'Závod neexistuje / je vymyšlený'],
   ['zruseno', 'Závod je zrušený'],
@@ -142,6 +153,7 @@ export function Footer({ go, onContact, mob }) {
   return (
     <footer style={{ borderTop: '1px solid #E2E0D8', marginTop: 8, paddingTop: 16, display: 'flex', flexWrap: 'wrap', gap: '10px 18px', fontSize: 13.5, color: '#5A5F66', paddingBottom: mob ? 8 : 0 }}>
       <span style={{ fontWeight: 600, color: '#15171A' }}>Rundar</span>
+      {A('/zavody/', 'Závody podle kraje a měsíce')}
       {A('/blog/', 'Blog')}
       {A('/o-projektu/', 'O projektu a zdroje dat')}
       {A('/ochrana-udaju/', 'Ochrana osobních údajů')}
@@ -204,12 +216,14 @@ export function StaticPage({ kind, go, onContact }) {
         <li><b>{en ? 'Login with Google, Apple or Seznam' : 'Přihlášení přes Google, Apple nebo Seznam'}</b> – {en ? 'if you use it, the provider passes us your e-mail and name (Apple can hide your e-mail behind a relay address).' : 'pokud ho použiješ, poskytovatel nám předá tvůj e-mail a jméno (Apple umí e-mail skrýt za přesměrovací adresu).'}</li>
         <li><b>{en ? 'Added races and reports' : 'Přidané závody a hlášení'}</b> – {en ? 'what you enter; races are public. The optional contact in a report is used only to reply (legitimate interest).' : 'to, co vyplníš; závody jsou veřejné. Nepovinný kontakt v hlášení použijeme jen k odpovědi (oprávněný zájem).'}</li>
         <li><b>{en ? 'Strava' : 'Strava'}</b> – {en ? 'only if you connect it: athlete name and your runs from the last 180 days (name, date, distance, time, elevation) for the training overview, badges and confirming finished races (performance of a contract). We do not store heart rate or routes and we skip “Only you” runs. Only you can see the data; we do not sell it or pass it to AI tools. The copy is refreshed when you visit and deleted after 7 days without a refresh. Disconnect with the “Disconnect” button in My training or in Strava settings; the “Disconnect” button deletes the runs from Rundar immediately. Strava may use data about the use of its interface for its own purposes.' : 'jen když ji propojíš: jméno sportovce a běhy za posledních 180 dní (název, datum, délka, čas, převýšení) pro tréninkový přehled, odznaky a potvrzení doběhnutých závodů (plnění smlouvy). Tep ani trasu neukládáme a běhy „Jen pro mě“ vynecháváme. Údaje vidíš jen ty, neprodáváme je a nepředáváme nástrojům umělé inteligence. Kopie se obnovuje, když přijdeš, a po 7 dnech bez obnovení se maže. Propojení zrušíš tlačítkem „Odpojit“ v Můj trénink nebo v nastavení Stravy; tlačítko „Odpojit“ běhy z Rundaru hned smaže. Strava může údaje o používání svého rozhraní využít k vlastním účelům.'}</li>
+        <li><b>{en ? 'Notifications' : 'Upozornění'}</b> – {en ? 'off until you turn them on in My profile (consent). We store the technical address of your browser for delivery, which is run by the browser maker (Google, Apple, Mozilla or Microsoft; the message itself is encrypted). If you also turn on new races nearby, we store the location of your town rounded to about 1 km. Turning notifications off deletes it all.' : 'vypnutá, dokud si je sám/sama nezapneš v Můj profil (souhlas). Uložíme technickou adresu tvého prohlížeče pro doručení, které zajišťuje jeho výrobce (Google, Apple, Mozilla nebo Microsoft; obsah zprávy je zašifrovaný). Když si zapneš i nové závody v okolí, uložíme polohu tvého místa zaokrouhlenou asi na 1 km. Vypnutím se to všechno smaže.'}</li>
+        <li><b>{en ? 'How many people plan a race' : 'Kolik lidí se na závod chystá'}</b> – {en ? 'at a race we show only the number of people who saved it, from two people up. Nobody can see who they are.' : 'u závodu ukazujeme jen počet lidí, kteří ho mají uložený, a to až od dvou. Kdo to je, nevidí nikdo.'}</li>
         <li><b>{en ? 'Your results' : 'Vlastní výsledky'}</b> – {en ? 'time, place and note you add to a race; only you can see them (performance of a contract).' : 'čas, umístění a poznámka, které si k závodu zapíšeš; vidíš je jen ty (plnění smlouvy).'}</li>
         <li><b>{en ? 'Race PDFs' : 'Propozice v PDF'}</b> – {en ? 'an uploaded file is public with the race. If it contains your data and you do not want it published, write to us and we will remove the file.' : 'nahraný soubor je veřejný u závodu. Když v něm jsou tvoje údaje a nechceš je zveřejnit, napiš nám a soubor odstraníme.'}</li>
         <li><b>{en ? 'Organisers and e-mails' : 'Pořadatelé a e-maily'}</b> – {en ? 'the organiser’s public contact and our correspondence, so we can verify and correct race details (legitimate interest). The mailbox is run by Zoho. An AI tool (Claude by Anthropic) helps us sort messages and reports. We do not send bulk e-mails.' : 'veřejný kontakt pořadatele a naše korespondence, abychom mohli ověřit a opravit údaje o závodě (oprávněný zájem). Schránku provozuje Zoho. Zprávy a hlášení nám pomáhá třídit nástroj umělé inteligence (Claude od společnosti Anthropic). Hromadné e-maily neposíláme.'}</li>
         <li><b>{en ? 'Traffic statistics' : 'Statistiky návštěvnosti'}</b> – {en ? 'Vercel Web Analytics: anonymous, no cookies, no tracking across sites.' : 'Vercel Web Analytics: anonymní, bez cookies, bez sledování napříč weby.'}</li>
         <li><b>{en ? 'Hosting and maps' : 'Hosting a mapy'}</b> – {en ? 'the site runs on Vercel; map tiles and place suggestions load from Mapy.cz (Seznam.cz). Like any web server, they see your IP address.' : 'web běží na Vercelu, mapové podklady a našeptávač míst se načítají z Mapy.cz (Seznam.cz). Jako každý server vidí tvou IP adresu.'}</li>
-        <li><b>{en ? 'Your browser' : 'Tvůj prohlížeč'}</b> – {en ? 'your town/location, language and similar settings are stored only in your browser (localStorage), not sent to us. If you report an error, we also store a random browser identifier so one person cannot report the same thing repeatedly. Location is used only after you allow it.' : 'město/poloha, jazyk a podobná nastavení se ukládají jen v tvém prohlížeči (localStorage), neposílají se nám. Při nahlášení chyby uložíme i náhodný identifikátor prohlížeče, aby jeden člověk nemohl hlásit totéž opakovaně. Poloha se zjistí jen po tvém svolení.'}</li>
+        <li><b>{en ? 'Your browser' : 'Tvůj prohlížeč'}</b> – {en ? 'your town/location, language and similar settings are stored only in your browser (localStorage), not sent to us (except the rounded location if you turn on notifications about races nearby). If you report an error, we also store a random browser identifier so one person cannot report the same thing repeatedly. Location is used only after you allow it.' : 'město/poloha, jazyk a podobná nastavení se ukládají jen v tvém prohlížeči (localStorage), neposílají se nám (výjimkou je zaokrouhlená poloha, když si zapneš upozornění na závody v okolí). Při nahlášení chyby uložíme i náhodný identifikátor prohlížeče, aby jeden člověk nemohl hlásit totéž opakovaně. Poloha se zjistí jen po tvém svolení.'}</li>
       </ul>
       <h2 style={H2}>{en ? 'Where the data is' : 'Kde údaje jsou'}</h2>
       <p style={P}>{en ? 'The database is in Switzerland, which the EU recognises as providing adequate protection. Some providers (Vercel, Anthropic, Google) may also process data in the USA.' : 'Databáze je ve Švýcarsku, které EU uznává jako zemi s odpovídající ochranou. Někteří poskytovatelé (Vercel, Anthropic, Google) mohou údaje zpracovávat i v USA.'}</p>

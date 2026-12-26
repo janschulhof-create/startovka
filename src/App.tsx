@@ -14,6 +14,10 @@ const MapView = lazy(() => import('./components/MapView'))
 import { rowToRace } from './lib/rowToRace'
 const AddRace = lazy(() => import('./components/AddRace'))
 import MyResult from './components/MyResult'
+const Landing = lazy(() => import('./components/Landing'))
+const InviteCard = lazy(() => import('./components/InviteCard'))
+import ResultAsk from './components/ResultAsk'
+import { regionPath, monthPath, monthName } from './lib/landing'
 const Training = lazy(() => import('./components/Training'))
 import Featured, { RECOMMENDED, ForYou, FORYOU } from './components/Featured'
 const Profile = lazy(() => import('./components/Profile'))
@@ -24,7 +28,7 @@ const BlogPost = lazy(() => import('./components/Blog').then((m) => ({ default: 
 import { supabase } from './lib/auth'
 import { applyFeed } from './lib/feed'
 import { describeRace } from './lib/describe'
-import { StaticPage, RaceDetail, ReportModal, ContactModal, Footer, shareRace, loadReports, raceUrl } from './components/Pages'
+import { StaticPage, RaceDetail, ReportModal, ContactModal, Footer, shareRace, loadReports, loadCounts, raceUrl } from './components/Pages'
 
 const INITIAL = {
   q: '', radius: 0, dist: [], surf: [], terrain: 'vse', regions: [], kmMin: '', kmMax: '', flags: [], series: [], plats: [], status: [],
@@ -156,17 +160,19 @@ export default function App() {
   const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky|trenink|blog)\/?$/) || [])[1]
   const blogSlug = (path.match(/^\/blog\/([^/]+)\/?$/) || [])[1]
   const routeRace = raceId ? RACES.find((x) => x.id === decodeURIComponent(raceId)) : null
-  const routed = !!(raceId || pageKind || blogSlug)
+  const landM = path.match(/^\/zavody(?:\/([^/]+))?\/?$/)
+  const routed = !!(raceId || pageKind || blogSlug || landM)
+  const [invite, setInvite] = useState(null)
   const [report, setReport] = useState(null)
   const [toastMsg, setToastMsg] = useState('')
   const toast = (m) => { setToastMsg(m); setTimeout(() => setToastMsg(''), 2600) }
-  useEffect(() => { loadReports().then((ch) => { if (ch) setVer((v) => v + 1) }) }, [ver > 0])
+  useEffect(() => { loadReports().then((ch) => { if (ch) setVer((v) => v + 1) }); loadCounts().then((ch) => { if (ch) setVer((v) => v + 1) }, () => {}) }, [ver > 0])
   useEffect(() => {
     if (routeRace) document.title = routeRace.name + ' – ' + routeRace.place.split(' – ')[0] + ' | Rundar'
-    else if (!pageKind && !blogSlug) document.title = tr('Rundar – běžecké závody v Česku')
+    else if (!pageKind && !blogSlug && !landM) document.title = tr('Rundar – běžecké závody v Česku')
   }, [routeRace, pageKind])
   const nearbyOf = (r) => RACES.filter((x) => x.id !== r.id && !isPast(x) && !(x.user && x.reported >= 3)).map((x) => [x, kmFrom(r, x)]).filter((a) => a[1] <= 40).sort((a, b) => a[0].from.localeCompare(b[0].from)).slice(0, 6).map((a) => a[0])
-  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
+  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [sheet])
   const home = useMemo(() => geo ? { name: 'tvoje poloha (u ' + geo.near + ')', short: geo.near, lat: geo.lat, lon: geo.lon, found: true, geo: true } : findPlace(loc), [loc, geo])
   useEffect(() => {
@@ -261,8 +267,8 @@ export default function App() {
     const msg = await resetPassword(email)
     setAuth((a) => ({ ...a, info: msg, error: '' }))
   }
-  function onDeleted() { setUser(null); setSavedState([]); dropFy(); setS((p) => ({ ...p, view: 'seznam' })); toast(tr('Účet je smazaný. Díky, že jsi s námi běhal(a).')) }
-  async function doLogout() { await signOut(); setUser(null); setSavedState([]); dropFy(); if (s.view === 'muj') setS((p) => ({ ...p, view: 'seznam' })) }
+  function onDeleted() { import('./components/Notify').then((m) => m.dropPush()).catch(() => {}); setUser(null); setSavedState([]); dropFy(); setS((p) => ({ ...p, view: 'seznam' })); toast(tr('Účet je smazaný. Díky, že jsi s námi běhal(a).')) }
+  async function doLogout() { await import('./components/Notify').then((m) => m.dropPush()).catch(() => {}); await signOut(); setUser(null); setSavedState([]); dropFy(); if (s.view === 'muj') setS((p) => ({ ...p, view: 'seznam' })) }
 
   async function toggleSave(id) {
     if (!user) return openAuth('register', id)
@@ -574,8 +580,9 @@ export default function App() {
 
         <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: mob ? 12 : 18 }}>
           {routed ? (<Suspense fallback={<div style={{ minHeight: '60vh' }} />}>{blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} myDist={myDist} onDist={putDist} />
+            : landM ? <Landing slug={landM[1]} races={RACES} today={TODAY} go={go} />
             : pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
-            : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} /></RaceDetail>
+            : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} />{!isPast(routeRace) && <p style={{ margin: 0, fontSize: 14, color: '#5A5F66' }}>{tr('Další závody: ')}{[[regionPath(routeRace.region), regionLabel(routeRace.region)], [monthPath(routeRace.from), monthName(routeRace.from, getLang() === 'en')]].map(([p, l], i) => <span key={p}>{i ? ' · ' : ''}<a href={p} onClick={(e) => { e.preventDefault(); go(p) }} style={{ color: '#C2410C' }}>{l}</a></span>)}</p>}</RaceDetail>
             : <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}><p style={{ margin: '0 0 14px', fontSize: 17 }}>{ver ? tr('Tenhle závod jsme nenašli – možná byl smazán.') : tr('Načítám…')}</p><button className="btn" onClick={() => go('/')}>{tr('Zpět na závody')}</button></div>
           }</Suspense>) : (<>
           {mob && !isMuj && (
@@ -593,6 +600,7 @@ export default function App() {
             </div>
           )}
 
+          {user && (s.view === 'seznam' || isMuj) && <ResultAsk user={user} races={RACES} saved={saved} myRes={myRes} myDist={myDist} today={TODAY} onSave={putResult} />}
           {s.view === 'seznam' && !isMuj && <Featured races={RACES} today={TODAY} kmOf={kmOf} go={go} mob={mob} />}
           {s.view === 'seznam' && !isMuj && <ForYou list={forYou.slice(0, 3)} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} />}
 
@@ -654,7 +662,7 @@ export default function App() {
             </div>
           )}
 
-          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary} mine={RACES.filter((r) => r.submitter && user && r.submitter === user.id)} onDeleted={onDeleted} onEdit={(r) => setEditRow(r.row)}
+          {isMuj && <Suspense fallback={<div style={{ minHeight: 320 }} />}><Profile user={user} initials={initials} savedRaces={RACES.filter((r) => saved.includes(r.id))} myRes={myRes} myDist={myDist} today={TODAY} go={go} summary={mujSummary} mine={RACES.filter((r) => r.submitter && user && r.submitter === user.id)} home={home} onDeleted={onDeleted} onEdit={(r) => setEditRow(r.row)}
             onIcs={() => downloadIcs(res, 'muj-kalendar-zavodu.ics', tr('Moje závody – Rundar'))} onBack={() => setS((p) => ({ ...p, view: 'seznam' }))} /></Suspense>}
           {isMuj && <ForYou list={forYou} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} title={tr('Doporučeno do tvého kalendáře')} />}
           {isMuj && n > 0 && <h2 style={{ margin: '6px 0 0', font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Můj kalendář')}</h2>}
@@ -729,6 +737,7 @@ export default function App() {
       )}
 
       {report === 'msg' ? <ContactModal onClose={() => setReport(null)} /> : report && <ReportModal race={report} onClose={() => setReport(null)} />}
+      {invite && <Suspense fallback={null}><InviteCard r={invite} km={myDist[invite.id]} toast={toast} onClose={() => setInvite(null)} /></Suspense>}
       {toastMsg && <div role="status" style={{ position: 'fixed', left: '50%', bottom: mob ? 84 : 28, transform: 'translateX(-50%)', background: '#15171A', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 90, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}>{toastMsg}</div>}
       {addOpen && <Suspense fallback={null}><AddRace onClose={() => setAddOpen(false)} onAdded={putRace} placeNames={PLACE_NAMES} cities={CITIES} user={user} onLogin={() => { setAddOpen(false); openAuth('login') }} /></Suspense>}
       {editRow && <Suspense fallback={null}><AddRace key={editRow.id} edit={editRow} onClose={() => setEditRow(null)} onAdded={putRace} onDeleted={(id) => { dropRace(id); toast(tr('Závod je smazaný.')) }} placeNames={PLACE_NAMES} cities={CITIES} user={user} /></Suspense>}
@@ -781,7 +790,9 @@ function RaceSources({ src }) {
   )
 }
 
-function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, initOpen = false }) {
+function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, initOpen = false }) {
+  const going = !((r.to || r.from) < TODAY) && r.going >= 2 ? <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: '#7C2D12' }}>👟 {tr('V kalendáři ho má')} {r.going} {r.going < 5 ? tr('běžci') : tr('běžců')}</p> : null
+  const social = initOpen && !((r.to || r.from) < TODAY) ? <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><button className="ghost" onClick={onInvite} style={{ borderColor: '#C2410C', color: '#C2410C' }}>{tr('Pozvat kamarády')}</button>{going}</div> : going
   const [open, setOpen] = useState(initOpen)
   // vlastní popis složený z údajů o závodě – jen na stránce závodu (v seznamu by opakoval kartu)
   const desc = initOpen ? <p className="rdesc full">{describeRace(r, regionLabel(r.region), getLang())}</p> : null
@@ -838,6 +849,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
           <button className={saved ? 'mheart on' : 'mheart'} aria-pressed={saved} aria-label={saved ? tr('Odebrat z mého kalendáře') : tr('Uložit do mého kalendáře')} onClick={(e) => { e.stopPropagation(); onSave() }}>{saved ? '♥' : '♡'}</button>
         </div>
         {initOpen && desc && <div>{desc}</div>}
+        {social}
         <div className="mact">
           {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
           {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
@@ -892,6 +904,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         </div>
         <h3 style={{ margin: 0, fontFamily: "'Space Grotesk',SGFB,sans-serif", fontSize: 21, fontWeight: 600 }}>{nameLink()}</h3>
         {desc}
+        {social}
         <p style={{ margin: 0, fontSize: 14, color: '#4A4F56', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Icon d={<><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>} />
           <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + ll} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? tr('kousek od vás') : '≈ ' + km + tr(' km od vás')}

@@ -17,10 +17,10 @@ const normTime = (v) => {
   return undefined
 }
 
-export default function MyResult({ r, value, onSave }) {
-  const [edit, setEdit] = useState(false)
-  const [dist, setDist] = useState(value?.distance ?? (r.tracks.length === 1 ? r.tracks[0][0] : ''))
-  const [time, setTime] = useState(value?.time || '')
+export default function MyResult({ r, value, onSave, initial, startOpen = false, onCancel }) {
+  const [edit, setEdit] = useState(startOpen)
+  const [dist, setDist] = useState(value?.distance ?? initial?.distance ?? (r.tracks.length === 1 ? r.tracks[0][0] : ''))
+  const [time, setTime] = useState(value?.time || initial?.time || '')
   const [place, setPlace] = useState(value?.place ?? '')
   const [note, setNote] = useState(value?.note || '')
   const [err, setErr] = useState('')
@@ -75,7 +75,7 @@ export default function MyResult({ r, value, onSave }) {
       </label>
       <span style={{ display: 'flex', gap: 8, alignSelf: 'flex-end' }}>
         <button className="btn" disabled={busy} onClick={save} style={{ minHeight: 40 }}>{busy ? tr('Ukládám…') : tr('Uložit')}</button>
-        {<button className="ghost" onClick={() => setEdit(false)} style={{ minHeight: 40 }}>{tr('Zrušit')}</button>}
+        {<button className="ghost" onClick={() => (onCancel ? onCancel() : setEdit(false))} style={{ minHeight: 40 }}>{tr('Zrušit')}</button>}
       </span>
       {err && <p role="alert" style={{ margin: 0, flexBasis: '100%', fontSize: 13.5, color: '#B42318' }}>{err}</p>}
     </div>
