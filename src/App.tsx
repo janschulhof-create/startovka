@@ -542,6 +542,7 @@ export default function App() {
           </div>
           <nav aria-label={tr('Hlavní')} style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 14, flexWrap: 'wrap' }}>
             <a href="/" onClick={(e) => { e.preventDefault(); goView('seznam') }} style={{ color: !routed && !isRes && !isMuj ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && !isRes && !isMuj ? 700 : 500 }}>{tr('Kalendář')}</a>
+            <a href="/zavody/" onClick={(e) => { e.preventDefault(); go('/zavody/') }} style={{ color: landM ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: landM ? 700 : 500 }}>{tr('Kraje a města')}</a>
             <a href="/" onClick={(e) => { e.preventDefault(); goView('vysledky') }} style={{ color: !routed && isRes ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: !routed && isRes ? 700 : 500 }}>{tr('Výsledky')}</a>
             <a href="/trenink/" onClick={(e) => { e.preventDefault(); go('/trenink/') }} style={{ color: pageKind === 'trenink' ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: pageKind === 'trenink' ? 700 : 500 }}>{tr('Trénink')}</a>
             <a href="/blog/" onClick={(e) => { e.preventDefault(); go('/blog/') }} style={{ color: pageKind === 'blog' || blogSlug ? '#FFFFFF' : '#B8BCC2', textDecoration: 'none', fontWeight: pageKind === 'blog' || blogSlug ? 700 : 500 }}>{tr('Blog')}</a>
@@ -595,6 +596,7 @@ export default function App() {
                 </button>
               </div>
               <div className="mquick" role="group" aria-label={tr('Rychlý výběr')}>
+                {!isRes && <a className="qc" href="/zavody/" onClick={(e) => { e.preventDefault(); go('/zavody/') }} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', borderColor: '#C2410C', color: '#C2410C' }}>📍 {tr('Kraje a města')}</a>}
                 {QUICK.filter((q) => (isRes ? !(q.l === tr('Tento víkend')) : !q.res)).map((q) => <button key={q.l} className={q.on ? 'qc on' : 'qc'} aria-pressed={q.on} onClick={q.f}>{q.l}</button>)}
               </div>
             </div>
@@ -698,6 +700,16 @@ export default function App() {
                 </div>
               )}
             </div>
+          )}
+
+          {s.view === 'seznam' && !isMuj && (
+            <section aria-labelledby="kraje-h" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+              <h2 id="kraje-h" style={{ margin: 0, font: "700 22px 'Space Grotesk',SGFB,sans-serif" }}>{tr('Závody podle kraje')}</h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {KRAJE.map((k) => <a key={k} className="chip" href={regionPath(k)} onClick={(e) => { e.preventDefault(); go(regionPath(k)) }} style={{ textDecoration: 'none', color: '#22252A', display: 'inline-flex', alignItems: 'center' }}>{regionLabel(k)}</a>)}
+                <a className="chip" href="/zavody/" onClick={(e) => { e.preventDefault(); go('/zavody/') }} style={{ textDecoration: 'none', color: '#C2410C', borderColor: '#C2410C', display: 'inline-flex', alignItems: 'center' }}>{tr('Města, měsíce a délky →')}</a>
+              </div>
+            </section>
           )}
 
           {s.view === 'mapa' && !isMuj && (

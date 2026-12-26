@@ -575,5 +575,8 @@
  "Upozornění jsou vypnutá.": "Notifications are off.",
  "Upozornění jsou v prohlížeči zakázaná. Povol je pro rundar.run v nastavení stránky.": "Notifications are blocked in your browser. Allow them for rundar.run in the site settings.",
  "Zapnuto. Poslali jsme ti zkušební upozornění.": "Turned on. We’ve sent you a test notification.",
- "Uloženo.": "Saved."
+ "Uloženo.": "Saved.",
+ "Kraje a města": "Regions & towns",
+ "Závody podle kraje": "Races by region",
+ "Města, měsíce a délky →": "Towns, months and distances →"
 }
