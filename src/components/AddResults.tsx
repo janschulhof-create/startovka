@@ -31,7 +31,7 @@ export default function AddResults({ r, onClose, onAdded }) {
           <button className="btn" onClick={onClose}>{tr('Zavřít')}</button>
         </> : <>
           <div className="fld"><label htmlFor="arurl">{tr('Odkaz na výsledky celého závodu')}</label><input id="arurl" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send() }} placeholder="https://" autoFocus /></div>
-          <p style={{ margin: 0, fontSize: 13, color: '#5A5F66', lineHeight: 1.5 }}>{tr('Stránka časomíry nebo pořadatele. Svůj vlastní čas si zapíšeš v Můj profil.')}</p>
+          <p style={{ margin: 0, fontSize: 13, color: '#5A5F66', lineHeight: 1.5 }}>{tr('Stránka časomíry nebo pořadatele. Svůj vlastní čas si zapíšeš v Můj profil.')} <a href="/navody/#vysledky-zavodu" target="_blank" style={{ color: '#C2410C' }}>{tr('Návod')}</a></p>
           {err && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#B42318' }}>{err}</p>}
           <button className="btn" disabled={busy} onClick={send} style={{ minHeight: 46 }}>{busy ? tr('Odesílám…') : tr('Odeslat')}</button>
         </>}

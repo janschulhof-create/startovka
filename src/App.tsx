@@ -15,6 +15,7 @@ import { rowToRace } from './lib/rowToRace'
 const AddRace = lazy(() => import('./components/AddRace'))
 import MyResult from './components/MyResult'
 const Landing = lazy(() => import('./components/Landing'))
+const Guides = lazy(() => import('./components/Guides'))
 const AddResults = lazy(() => import('./components/AddResults'))
 const InviteCard = lazy(() => import('./components/InviteCard'))
 import ResultAsk from './components/ResultAsk'
@@ -161,7 +162,7 @@ export default function App() {
   useEffect(() => { const f = () => setPath(location.pathname); window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f) }, [])
   const go = (p) => { if (p !== location.pathname) history.pushState(null, '', p); setPath(p); window.scrollTo(0, 0) }
   const raceId = (path.match(/^\/zavod\/([^/]+)\/?$/) || [])[1]
-  const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky|trenink|blog)\/?$/) || [])[1]
+  const pageKind = (path.match(/^\/(o-projektu|ochrana-udaju|podminky|navody|trenink|blog)\/?$/) || [])[1]
   const blogSlug = (path.match(/^\/blog\/([^/]+)\/?$/) || [])[1]
   const routeRace = raceId ? RACES.find((x) => x.id === decodeURIComponent(raceId)) : null
   const landM = path.match(/^\/zavody(?:\/([^/]+))?\/?$/)
@@ -587,6 +588,7 @@ export default function App() {
         <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: mob ? 12 : 18 }}>
           {routed ? (<Suspense fallback={<div style={{ minHeight: '60vh' }} />}>{blogSlug ? <BlogPost slug={blogSlug} go={go} /> : pageKind === 'blog' ? <BlogList go={go} /> : pageKind === 'trenink' ? <Training user={user} openAuth={openAuth} races={RACES} myRes={myRes} saved={saved} go={go} myDist={myDist} onDist={putDist} />
             : landM ? <Landing slug={landM[1]} races={RACES} today={TODAY} go={go} />
+            : pageKind === 'navody' ? <Guides go={go} onResults={() => goView('vysledky')} />
             : pageKind ? <StaticPage kind={pageKind} go={go} onContact={() => setReport('msg')} />
             : routeRace ? <RaceDetail r={routeRace} go={go} nearby={nearbyOf(routeRace)}><RaceCard key={routeRace.id} r={routeRace} km={kmOf(routeRace)} loc={home.name} saved={!!user && saved.includes(routeRace.id)} onSave={() => toggleSave(routeRace.id)} mob={mob} initOpen {...cardProps(routeRace)} />{!isPast(routeRace) && <p style={{ margin: 0, fontSize: 14, color: '#5A5F66' }}>{tr('Další závody: ')}{[[regionPath(routeRace.region), regionLabel(routeRace.region)], [monthPath(routeRace.from), monthName(routeRace.from, getLang() === 'en')]].map(([p, l], i) => <span key={p}>{i ? ' · ' : ''}<a href={p} onClick={(e) => { e.preventDefault(); go(p) }} style={{ color: '#C2410C' }}>{l}</a></span>)}</p>}</RaceDetail>
             : <div style={{ background: '#FFFFFF', border: '1px dashed #B9B5A8', borderRadius: 14, padding: 36, textAlign: 'center' }}><p style={{ margin: '0 0 14px', fontSize: 17 }}>{ver ? tr('Tenhle závod jsme nenašli – možná byl smazán.') : tr('Načítám…')}</p><button className="btn" onClick={() => go('/')}>{tr('Zpět na závody')}</button></div>
@@ -684,6 +686,7 @@ export default function App() {
 
           {(s.view === 'seznam' || isRes || isMuj) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {isRes && <p style={{ margin: 0, fontSize: 14, color: '#4A4F56' }}>{tr('Chceš si zapsat čas nebo přidat výsledkovku?')} <a href="/navody/" onClick={(e) => { e.preventDefault(); go('/navody/') }} style={{ color: '#C2410C', fontWeight: 600 }}>{tr('Ukážeme ti jak')}</a></p>}
               {(isMuj ? [...shown.filter((r) => !isPast(r)), ...shown.filter(isPast).reverse()] : shown).map((r, i, arr) => {
                 const wl = isRes ? weekLabel(r.from) : null
                 const head = isRes && (i === 0 || weekLabel(arr[i - 1].from).key !== wl.key)

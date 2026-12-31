@@ -130,7 +130,9 @@ const STATIC = [
   ['/ochrana-udaju/', 'Ochrana osobních údajů | Rundar', 'Jak Rundar nakládá s osobními údaji (GDPR).'],
   ['/podminky/', 'Podmínky používání | Rundar', 'Podmínky používání webu Rundar.'],
 ]
-for (const [p, t, d] of STATIC) { page(p, t, d, ''); urls.push(SITE + p) }
+STATIC.push(['/navody/', 'Návody: jak zapsat a přidat výsledky | Rundar', 'Jak si na Rundaru zapsat vlastní čas ze závodu a jak přidat výsledky celého závodu. Krok za krokem s obrázky.',
+  '<main style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px"><p><a href="/">Rundar</a></p><h1>Návody</h1><h2>Zapiš si svůj výsledek</h2><ol><li>Přihlas se a dej závodu srdíčko.</li><li>Po závodě vyplň trať a čas.</li><li>Výsledek najdeš v Můj profil, vidíš ho jen ty.</li></ol><h2>Přidej výsledky celého závodu</h2><ol><li>V záložce Výsledky otevři doběhnutý závod a klepni na „+ Přidat výsledky závodu“.</li><li>Vlož odkaz na stránku s výsledky a odešli.</li><li>Odkaz ověříme, u závodu bude obvykle do dvou dnů.</li></ol></main>'])
+for (const [p, t, d, b] of STATIC) { page(p, t, d, b || ''); urls.push(SITE + p) }
 // blog
 const posts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
 page('/blog/', 'Blog – tipy na běžecké závody | Rundar', 'Tipy na běžecké závody, výběry podle regionu a sezóny a novinky z Rundaru.',

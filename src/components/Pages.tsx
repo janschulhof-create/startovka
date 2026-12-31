@@ -155,6 +155,7 @@ export function Footer({ go, onContact, mob }) {
       <span style={{ fontWeight: 600, color: '#15171A' }}>Rundar</span>
       {A('/zavody/', 'Závody podle kraje a měsíce')}
       {A('/blog/', 'Blog')}
+      {A('/navody/', 'Návody')}
       {A('/o-projektu/', 'O projektu a zdroje dat')}
       {A('/ochrana-udaju/', 'Ochrana osobních údajů')}
       {A('/podminky/', 'Podmínky')}
