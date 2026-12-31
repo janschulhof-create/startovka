@@ -814,7 +814,9 @@ function RaceSources({ src }) {
 function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, onResults, initOpen = false }) {
   const going = !((r.to || r.from) < TODAY) && r.going >= 2 ? <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: '#7C2D12' }}>👟 {tr('V kalendáři ho má')} {r.going} {r.going < 5 ? tr('běžci') : tr('běžců')}</p> : null
   const social = initOpen && !((r.to || r.from) < TODAY) ? <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><button className="ghost" onClick={onInvite} style={{ borderColor: '#C2410C', color: '#C2410C' }}>{tr('Pozvat kamarády')}</button>{going}</div> : going
-  const addResBtn = initOpen && (r.to || r.from) <= TODAY && !r.resUrl ? <button className="linkbtn" onClick={onResults} style={{ fontSize: 14, alignSelf: 'flex-start' }}>+ {tr('Přidat výsledky závodu')}</button> : null
+  // v den závodu (od startu) už jde přidat výsledky, i když je závod do půlnoci ještě v kalendáři
+  const ran = (r.to || r.from) < TODAY || ((r.to || r.from) === TODAY && (!!r.to || !r.start || new Date().getHours() * 60 + new Date().getMinutes() >= parseInt(r.start, 10) * 60 + +(r.start.split(':')[1] || 0)))
+  const addResBtn = initOpen && ran && !r.resUrl ? <button className="linkbtn" onClick={onResults} style={{ fontSize: 14, alignSelf: mob ? 'flex-start' : 'center' }}>+ {tr('Přidat výsledky závodu')}</button> : null
   const [open, setOpen] = useState(initOpen)
   // vlastní popis složený z údajů o závodě – jen na stránce závodu (v seznamu by opakoval kartu)
   const desc = initOpen ? <p className="rdesc full">{describeRace(r, regionLabel(r.region), getLang())}</p> : null
@@ -850,7 +852,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
   const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(r.name) + '&dates=' + gdates + '&ctz=Europe/Prague&location=' + encodeURIComponent(where) + '&details=' + encodeURIComponent((r.web || '') + (lk.reg ? ' · přihláška: ' + lk.reg[1] : ''))
 
   if (mob) {
-    const main = past ? (!initOpen ? [tr('Výsledky'), page, true] : resMain ? [resMain.label, resMain.url] : more) : lk.reg ? [tr('Přihláška'), lk.reg[1]] : more
+    const main = past ? (!initOpen ? [tr('Výsledky'), page, true] : resMain ? [resMain.label, resMain.url] : more) : sent ? [sent.label, sent.url] : lk.reg ? [tr('Přihláška'), lk.reg[1]] : more
     const shortDow = d2 ? DOW[d.getDay()].slice(0, 2) + '–' + DOW[d2.getDay()].slice(0, 2) : DOW[d.getDay()].slice(0, 2)
     return (
       <article className="mcard">
@@ -875,7 +877,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         {social}
         {addResBtn}
         <div className="mact">
-          {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
+          {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || sent || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
           {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
           <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tr('Méně') : tr('Více')}</button>
         </div>
@@ -956,6 +958,10 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
             </div>
           </div>
         ) : (<>
+        {(sent || addResBtn) && <div className="acts"><div className="agrp">
+          <span className="alab">{tr('Výsledky')}</span>
+          {sent ? <a className="act hot" href={sent.url} target="_blank" rel="noopener">{sent.label}<small>{sent.host}</small></a> : addResBtn}
+        </div></div>}
         <div className="acts">
           <div className="agrp">
             <span className="alab">{tr('Závod online')}</span>

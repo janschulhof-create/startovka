@@ -17,11 +17,11 @@ const G = [
       ['Find it in My profile', 'You can edit or delete the result any time.']] },
   { id: 'vysledky-zavodu', img: 'zavod', h: [277, 689, 148],
     cs: ['Přidej výsledky celého závodu', 'Pomůžeš ostatním. Stačí odkaz, zvládneš to i bez přihlášení.',
-      ['Najdi doběhnutý závod', 'V záložce Výsledky ho otevři a klepni na „+ Přidat výsledky závodu“.'],
+      ['Najdi doběhnutý závod', 'V záložce Výsledky ho otevři a klepni na „+ Přidat výsledky závodu“. V den závodu ho najdeš ještě v Kalendáři.'],
       ['Vlož odkaz a odešli', 'Zkopíruj adresu stránky s výsledky od časomíry nebo pořadatele.'],
       ['Výsledky mají všichni', 'Odkaz ověříme, u závodu bude obvykle do dvou dnů. Když jsi závod přidal(a) ty a jsi přihlášený(á), objeví se hned.']],
     en: ['Add the full race results', 'Help other runners. A link is enough, no login needed.',
-      ['Find the finished race', 'Open it under Results and tap “+ Add race results”.'],
+      ['Find the finished race', 'Open it under Results and tap “+ Add race results”. On race day it is still in the Calendar.'],
       ['Paste the link and send', 'Copy the address of the results page from the timing company or organiser.'],
       ['Everyone has the results', 'We check the link; it usually appears within two days. If you added the race and are logged in, it shows at once.']] },
 ]
