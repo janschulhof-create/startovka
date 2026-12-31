@@ -15,6 +15,7 @@ import { rowToRace } from './lib/rowToRace'
 const AddRace = lazy(() => import('./components/AddRace'))
 import MyResult from './components/MyResult'
 const Landing = lazy(() => import('./components/Landing'))
+const AddResults = lazy(() => import('./components/AddResults'))
 const InviteCard = lazy(() => import('./components/InviteCard'))
 import ResultAsk from './components/ResultAsk'
 import { regionPath, monthPath, monthName } from './lib/landing'
@@ -143,6 +144,8 @@ export default function App() {
   const [ver, setVer] = useState(0)
   const putRace = (r) => { const i = RACES.findIndex((x) => x.id === r.id); if (i >= 0) RACES[i] = r; else RACES.push(r); setVer((v) => v + 1) }
   const dropRace = (id) => { const i = RACES.findIndex((x) => x.id === id); if (i >= 0) { RACES.splice(i, 1); setVer((v) => v + 1) } if (raceId === id) go('/') }
+  // ověřený odkaz na výsledky má přednost před webem závodu
+  const putResLink = (id, u) => { const r = RACES.find((x) => x.id === id); if (r && /^https?:\/\//.test(u)) { r.resUrl = u; delete r.resReady } }
   const addRaces = (list) => { let n = 0; list.forEach((r) => { if (!RACES.some((x) => x.id === r.id)) { RACES.push(r); n++ } }); if (n) setVer((v) => v + 1) }
   useEffect(() => {
     if (!supabase) return
@@ -150,7 +153,8 @@ export default function App() {
     Promise.all([
       supabase.from('user_races').select('*').eq('hidden', false).gte('date_from', RES_FROM).limit(2000),
       supabase.from('race_feed').select('id,data').gte('data->>from', RES_FROM).limit(5000),
-    ]).then(([u, f]) => { if (u.data) addRaces(u.data.map(rowToRace)); if (f.data && applyFeed(RACES, f.data)) setVer((v) => v + 1) })
+      supabase.from('race_result_links').select('race_id,url').order('approved_at').limit(1000),
+    ]).then(([u, f, l]) => { if (u.data) addRaces(u.data.map(rowToRace)); if (f.data && applyFeed(RACES, f.data)) setVer((v) => v + 1); if (l.data && l.data.length) { l.data.forEach((x) => putResLink(x.race_id, x.url)); setVer((v) => v + 1) } })
   }, [])
   // ---- adresy (stránka závodu, statické stránky) ----
   const [path, setPath] = useState(() => (typeof location !== 'undefined' ? location.pathname : '/'))
@@ -163,6 +167,7 @@ export default function App() {
   const landM = path.match(/^\/zavody(?:\/([^/]+))?\/?$/)
   const routed = !!(raceId || pageKind || blogSlug || landM)
   const [invite, setInvite] = useState(null)
+  const [addRes, setAddRes] = useState(null)
   const [report, setReport] = useState(null)
   const [toastMsg, setToastMsg] = useState('')
   const toast = (m) => { setToastMsg(m); setTimeout(() => setToastMsg(''), 2600) }
@@ -172,7 +177,7 @@ export default function App() {
     else if (!pageKind && !blogSlug && !landM) document.title = tr('Rundar – běžecké závody v Česku')
   }, [routeRace, pageKind])
   const nearbyOf = (r) => RACES.filter((x) => x.id !== r.id && !isPast(x) && !(x.user && x.reported >= 3)).map((x) => [x, kmFrom(r, x)]).filter((a) => a[1] <= 40).sort((a, b) => a[0].from.localeCompare(b[0].from)).slice(0, 6).map((a) => a[0])
-  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
+  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onResults: () => setAddRes(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [sheet])
   const home = useMemo(() => geo ? { name: 'tvoje poloha (u ' + geo.near + ')', short: geo.near, lat: geo.lat, lon: geo.lon, found: true, geo: true } : findPlace(loc), [loc, geo])
   useEffect(() => {
@@ -325,7 +330,7 @@ export default function App() {
   // měsíce
   const months = (() => {
     const base = RACES.filter((r) => match(r, 'month'))
-    const mc = []; let y = 2026, m = 10
+    const mc = []; let y = +TODAY.slice(0, 4), m = +TODAY.slice(5, 7) - 1 // od aktuálního měsíce
     if (isRes) { y = +RES_FROM.slice(0, 4); m = +RES_FROM.slice(5, 7) - 1 }
     const nM = isRes ? (+TODAY.slice(0, 4) - y) * 12 + (+TODAY.slice(5, 7) - 1 - m) + 1 : 12
     for (let i = 0; i < nM; i++) { const key = y + '-' + (m + 1 < 10 ? '0' : '') + (m + 1); mc.push({ key, mm: m, yy: y, cnt: base.filter((r) => r.from.slice(0, 7) === key).length }); m++; if (m > 11) { m = 0; y++ } }
@@ -749,6 +754,7 @@ export default function App() {
       )}
 
       {report === 'msg' ? <ContactModal onClose={() => setReport(null)} /> : report && <ReportModal race={report} onClose={() => setReport(null)} />}
+      {addRes && <Suspense fallback={null}><AddResults r={addRes} onAdded={(u) => { putResLink(addRes.id, u); setVer((v) => v + 1) }} onClose={() => setAddRes(null)} /></Suspense>}
       {invite && <Suspense fallback={null}><InviteCard r={invite} km={myDist[invite.id]} toast={toast} onClose={() => setInvite(null)} /></Suspense>}
       {toastMsg && <div role="status" style={{ position: 'fixed', left: '50%', bottom: mob ? 84 : 28, transform: 'translateX(-50%)', background: '#15171A', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 90, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}>{toastMsg}</div>}
       {addOpen && <Suspense fallback={null}><AddRace onClose={() => setAddOpen(false)} onAdded={putRace} placeNames={PLACE_NAMES} cities={CITIES} user={user} onLogin={() => { setAddOpen(false); openAuth('login') }} /></Suspense>}
@@ -802,9 +808,10 @@ function RaceSources({ src }) {
   )
 }
 
-function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, initOpen = false }) {
+function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, onResults, initOpen = false }) {
   const going = !((r.to || r.from) < TODAY) && r.going >= 2 ? <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: '#7C2D12' }}>👟 {tr('V kalendáři ho má')} {r.going} {r.going < 5 ? tr('běžci') : tr('běžců')}</p> : null
   const social = initOpen && !((r.to || r.from) < TODAY) ? <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><button className="ghost" onClick={onInvite} style={{ borderColor: '#C2410C', color: '#C2410C' }}>{tr('Pozvat kamarády')}</button>{going}</div> : going
+  const addResBtn = initOpen && (r.to || r.from) <= TODAY && !r.resUrl ? <button className="linkbtn" onClick={onResults} style={{ fontSize: 14, alignSelf: 'flex-start' }}>+ {tr('Přidat výsledky závodu')}</button> : null
   const [open, setOpen] = useState(initOpen)
   // vlastní popis složený z údajů o závodě – jen na stránce závodu (v seznamu by opakoval kartu)
   const desc = initOpen ? <p className="rdesc full">{describeRace(r, regionLabel(r.region), getLang())}</p> : null
@@ -830,8 +837,9 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
   const rl = resultLink(r)
   // Výsledky: v seznamu vedou na naši stránku závodu, na ní nejdřív na web pořadatele, archiv (ČAS apod.) až jako druhá možnost
   const own = r.webOwn ? { label: tr('Výsledky na webu závodu'), host: r.web.replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: r.web } : null
-  const resMain = own || rl
-  const resAlt = own && rl && rl.url !== r.web ? rl : null
+  const sent = r.resUrl ? { label: tr('Výsledky závodu'), host: r.resUrl.replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: r.resUrl } : null
+  const resMain = sent || own || rl
+  const resAlt = !sent && own && rl && rl.url !== r.web ? rl : null
   const page = '/zavod/' + r.id + '/'
   // hlavní odkaz: web závodu → propozice → naše stránka závodu (závod přidaný ručně web mít nemusí)
   const more = r.web ? [r.webOwn ? tr('Web závodu') : tr('Detail závodu'), r.web] : lk.prop ? [tr('Propozice'), lk.prop[1]] : initOpen ? null : [tr('Detail závodu'), page, true]
@@ -862,6 +870,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         </div>
         {initOpen && desc && <div>{desc}</div>}
         {social}
+        {addResBtn}
         <div className="mact">
           {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
           {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
@@ -940,6 +949,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
                 : resMain ? <><a className="act hot" href={resMain.url} target="_blank" rel="noopener">{resMain.label}<small>{resMain.host}</small></a>{resAlt && <a className="act" href={resAlt.url} target="_blank" rel="noopener">{tr('Archiv výsledků')}<small>{resAlt.host}</small></a>}</>
                 : <span className="none">{tr('Odkaz na výsledky zatím nemáme')}</span>}
               {r.resReady === false && <span className="none">{tr('pořadatel je možná ještě nenahrál')}</span>}
+              {addResBtn}
             </div>
           </div>
         ) : (<>

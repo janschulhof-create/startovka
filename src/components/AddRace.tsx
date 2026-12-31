@@ -60,6 +60,9 @@ export function findDup(d, pos) {
 
 function F({ label, children, hint }) { return <div className="fld"><label>{label}{hint && <span style={{ fontWeight: 400, color: '#5A5F66' }}> · {hint}</span>}</label>{children}</div> }
 
+// čas pro <input type="time"> („9:00“ → „09:00“); nesmysl → prázdné
+const hm = (v) => { const m = String(v || '').match(/^(\d{1,2})[:.](\d{2})/); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : '' }
+
 const fromRow = (x) => ({ name: x.name, from: x.date_from, to: x.date_to || '', place: x.place, geo: { name: x.place, place: x.place, lat: x.lat, lon: x.lon, region: x.region }, distText: (x.distances || []).map(Number).join(', ').replace(/\./g, ','), start: x.start_time || '', web: x.web || '', reg: x.reg || '', surface: x.surface || 'neuvedeno', found: [] })
 
 // edit = řádek z user_races → formulář upravuje vlastní závod (smí jen ten, kdo ho přidal – hlídá i databáze)
@@ -135,7 +138,7 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
     const name = (d.name || '').trim(); const place = (d.place || '').trim()
     const c = d.geo ? [d.geo.lat, d.geo.lon] : cities[place]
     if (name.length < 3) return setErr(tr('Doplň název závodu.'))
-    if (!d.from || d.from < TODAY) return setErr(tr('Doplň datum závodu (v budoucnu).'))
+    if (!d.from || (d.from < TODAY && !(row0 && d.from === row0.date_from))) return setErr(tr('Doplň datum závodu (v budoucnu).'))
     if (!d.geo && sugs.length) return setErr(tr('Potvrď místo: klepni na správnou obec v nabídce pod políčkem.'))
     if (!c) return setErr(tr('Vyber místo z nabídky (začni psát název obce a klepni na ni).'))
     const distances = parseKm(d.distText)
@@ -149,7 +152,7 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
     setBusy(true)
     let pdfName = pdf
     if (file) { try { pdfName = await upload() } catch { setBusy(false); return setErr(tr('Propozice se nepodařilo nahrát. Zkus to znovu, nebo soubor odeber a závod ulož bez něj.')) } }
-    const row = { name, date_from: d.from, date_to: d.to || null, place, region: d.geo && REGIONS.includes(d.geo.region) ? d.geo.region : nearestRegion(c[0], c[1]), lat: c[0], lon: c[1], distances, surface: d.surface || 'neuvedeno', start_time: d.start || null, web: /^https?:\/\//.test(d.web || '') ? d.web : null, reg: /^https?:\/\//.test(d.reg || '') ? d.reg : null, source_url: kind === 'url' ? url.trim() : null, source_kind: kind, pdf: pdfName, submitter: real ? user.id : null }
+    const row = { name, date_from: d.from, date_to: d.to || null, place, region: d.geo && REGIONS.includes(d.geo.region) ? d.geo.region : nearestRegion(c[0], c[1]), lat: c[0], lon: c[1], distances, surface: d.surface || 'neuvedeno', start_time: hm(d.start) || null, web: /^https?:\/\//.test(d.web || '') ? d.web : null, reg: /^https?:\/\//.test(d.reg || '') ? d.reg : null, source_url: kind === 'url' ? url.trim() : null, source_kind: kind, pdf: pdfName, submitter: real ? user.id : null }
     if (row0) { delete row.source_url; delete row.source_kind; delete row.submitter }
     const { data, error } = row0 ? await supabase.from('user_races').update(row).eq('id', row0.id).select().single() : await supabase.from('user_races').insert(row).select().single()
     setBusy(false)
@@ -161,7 +164,7 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
     setErr(''); setBusy(true)
     const { error } = await supabase.from('user_races').update({ hidden: true }).eq('id', row0.id)
     setBusy(false)
-    if (error) return setErr(tr('Smazání se nepovedlo: ') + error.message)
+    if (error) return setErr(/row-level security/i.test(error.message) ? tr('Závod se nepodařilo smazat. Obnov stránku a zkus to znovu, nebo napiš na ahoj@rundar.run.') : tr('Smazání se nepovedlo: ') + error.message)
     onDeleted && onDeleted('u-' + row0.id); onClose()
   }
 
@@ -193,10 +196,10 @@ export default function AddRace({ onClose, onAdded, onDeleted, placeNames, citie
 
         {step === 'form' && d && <>
           {dup && <div style={{ background: '#FCE9DD', borderRadius: 10, padding: '10px 12px', fontSize: 14, color: '#7C2D12' }}>{tr('Podobný závod už v kalendáři je:')} <b>{dup.name}</b> ({dup.from.split('-').reverse().join('. ')}, {dup.place}). Pokud jde o stejný závod, nemusíš nic přidávat.</div>}
-          <F label="Název závodu" hint={ok('name') ? tr('načteno') : tr('doplň')}><input type="text" value={d.name} onChange={(e) => set({ name: e.target.value })} /></F>
+          <F label="Název závodu" hint={ok('name') ? tr('načteno') : d.name ? '' : tr('doplň')}><input type="text" value={d.name} onChange={(e) => set({ name: e.target.value })} /></F>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 }}>
-            <F label="Datum" hint={ok('from') ? tr('načteno') : tr('doplň')}><input type="date" value={d.from} min={TODAY} onChange={(e) => set({ from: e.target.value })} style={{ font: '500 15px Inter,InterFB,sans-serif', border: '1px solid #D9D6CC', borderRadius: 10, minHeight: 44, padding: '0 10px' }} /></F>
-            <F label="Start" hint="nepovinné"><input type="text" value={d.start} onChange={(e) => set({ start: e.target.value })} placeholder="10:00" /></F>
+            <F label="Datum" hint={ok('from') ? tr('načteno') : d.from ? '' : tr('doplň')}><input type="date" value={d.from} min={row0 && row0.date_from < TODAY ? row0.date_from : TODAY} onChange={(e) => set({ from: e.target.value })} /></F>
+            <F label="Start" hint="nepovinné"><input type="time" value={hm(d.start)} onChange={(e) => set({ start: e.target.value })} /></F>
           </div>
           <F label="Místo (obec)" hint={ok('place') ? tr('načteno') : 'vyber ze seznamu'}><input type="text" list="mista-add" value={d.place} onChange={(e) => typePlace(e.target.value)} placeholder={tr('začni psát, např. Turnov')} autoComplete="off" /><datalist id="mista-add">{placeNames.map((p) => <option key={p} value={p} />)}</datalist>
             {!d.geo && sugs.length > 0 && <span style={{ fontSize: 13, color: '#7C2D12', fontWeight: 600 }}>{tr('Které místo to je? Klepni na správné:')}</span>}

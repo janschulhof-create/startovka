@@ -99,6 +99,8 @@ Deno.serve(async (req) => {
       const old = new Map(snaps.map((s) => [s.race_id, s])), cur = new Map(races.map((r) => [r.id, r]))
       const first = snaps.length === 0 // první běh jen uloží stav, nic nehlásí jako nové
       const subs = await all((a, b) => db.from('push_subs').select('*').order('id').range(a, b))
+      const { data: rl } = await db.from('race_result_links').select('race_id').eq('status', 'ok').gte('approved_at', new Date(Date.now() - 3 * 864e5).toISOString()).limit(1000)
+      const venku = new Set((rl || []).map((x) => x.race_id))
       const stats = { races: races.length, subs: subs.length, sent: 0, failed: 0, fresh: 0 }
       const fresh = first ? [] : races.filter((r) => !old.has(r.id) && r.from >= today)
       stats.fresh = fresh.length
@@ -120,6 +122,7 @@ Deno.serve(async (req) => {
               if (d === 1) out.push({ key: 'zitra:' + id + ':' + r.from, m: { title: 'Zítra běžíš: ' + r.name, body: kde + '. Ať to letí!', url: url(id), tag: id } })
               else if (d >= 3 && d <= 7) out.push({ key: 'tyden:' + id + ':' + r.from, m: { title: (d === 7 ? 'Za týden běžíš: ' : 'Za ' + dny(d) + ' běžíš: ') + r.name, body: fmt(r.from) + ', ' + kde + '.', url: url(id), tag: id } })
             }
+            if (venku.has(id) && (r || o)) out.push({ key: 'venku:' + id, m: { title: 'Výsledky jsou venku', body: (r ? r.name : o.name) + ': odkaz na celou výsledkovku máš u závodu.', url: url(id), tag: 'vy-' + id } })
             const e = o || (r && { name: r.name, from_date: r.from, to_date: r.to })
             if (e && !done.has(id)) { const p = days(e.to_date || e.from_date, today); if (p >= 1 && p <= 2) out.push({ key: 'vysledek:' + id, m: { title: 'Jak to dopadlo?', body: 'Zapiš si výsledek ze závodu ' + e.name + '.', url: '/?vysledek=1', tag: 'v-' + id } }) }
           }
@@ -128,7 +131,7 @@ Deno.serve(async (req) => {
             const n = fresh.filter((r) => !saved.has(r.id) && typeof r.lat === 'number' && km({ lat: Number(near.lat), lon: Number(near.lon) }, r) <= 30).sort((a, b) => a.from.localeCompare(b.from))
             if (n.length) out.push({ key: 'okoli:' + today, m: { title: n.length === 1 ? 'Nový závod poblízku' : 'Nové závody poblízku: ' + n.length, body: n.slice(0, 3).map((r) => r.name + ' (' + fmt(r.from) + ', ' + town(r.place) + ')').join(' · '), url: n.length === 1 ? url(n[0].id) : '/', tag: 'okoli' } })
           }
-          const rank = (k: string) => ['zmena', 'start', 'zitra', 'tyden', 'vysledek', 'okoli'].indexOf(k.split(':')[0])
+          const rank = (k: string) => ['zmena', 'start', 'zitra', 'tyden', 'venku', 'vysledek', 'okoli'].indexOf(k.split(':')[0])
           for (const x of out.filter((x) => !log.has(x.key)).sort((a, b) => rank(a.key) - rank(b.key)).slice(0, 4)) {
             // nejdřív zapsat, pak poslat – souběžný běh nic nepošle podruhé
             const { data: ins } = await db.from('push_log').upsert({ user_id: uid, key: x.key }, { onConflict: 'user_id,key', ignoreDuplicates: true }).select('key')

@@ -306,3 +306,11 @@ select:focus-visible,input:focus-visible{outline:2px solid #C2410C;outline-offse
 .rdesc-src{margin:4px 0 0;font-size:12px;color:#5A5F66}
 .rdesc-src a{color:#5A5F66}
 .card .rdesc{min-height:1.45em}
+/* iPhone kreslí datum, čas a výběr po svém (jiná výška, šedé pozadí, přesah přes sousední pole) – sjednotíme je s ostatními */
+.fld input[type=date],.fld input[type=time],.fld select{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;height:46px;margin:0;box-sizing:border-box;font:500 15px Inter,InterFB,sans-serif;color:#15171A;background:#FFFFFF;border:1px solid #D9D6CC;border-radius:10px;padding:0 12px;text-align:left}
+.fld input[type=text],.fld input[type=email],.fld input[type=password]{height:46px}
+.fld input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+.fld select{padding-right:36px;background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2315171A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+@media (max-width:720px){.fld input,.fld input[type=date],.fld input[type=time],.fld select{font-size:16px}} /* menší písmo by na iPhonu stránku po klepnutí přiblížilo */
+.qdate input{-webkit-appearance:none;appearance:none;height:48px;margin:0;box-sizing:border-box;text-align:left}
+.qdate input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}

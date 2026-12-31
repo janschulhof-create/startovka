@@ -578,5 +578,13 @@
  "Uloženo.": "Saved.",
  "Kraje a města": "Regions & towns",
  "Závody podle kraje": "Races by region",
- "Města, měsíce a délky →": "Towns, months and distances →"
+ "Města, měsíce a délky →": "Towns, months and distances →",
+ "Závod se nepodařilo smazat. Obnov stránku a zkus to znovu, nebo napiš na ahoj@rundar.run.": "The race couldn’t be deleted. Reload the page and try again, or write to ahoj@rundar.run.",
+ "Přidat výsledky": "Add results",
+ "Přidat výsledky závodu": "Add race results",
+ "Vlož celý odkaz, např. https://www.casomira.cz/vysledky": "Paste the full link, e.g. https://www.casomira.cz/vysledky",
+ "Hotovo, odkaz na výsledky už je u závodu.": "Done, the results link is now at the race.",
+ "Díky! Odkaz nejdřív ověříme, u závodu se objeví obvykle do dvou dnů.": "Thanks! We’ll check the link first; it usually appears within two days.",
+ "Odkaz na výsledky celého závodu": "Link to the full race results",
+ "Stránka časomíry nebo pořadatele. Svůj vlastní čas si zapíšeš v Můj profil.": "The timing company’s or organiser’s page. Log your own time in My profile."
 }
