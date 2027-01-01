@@ -70,7 +70,7 @@ function isoStart(d, t) {
   const m = String(t || '').match(/^(\d{1,2})[:.](\d{2})/)
   return m ? d + 'T' + m[1].padStart(2, '0') + ':' + m[2] + ':00' + pragueOffset(d) : d
 }
-const FEAT_IMG = { 'js-winter-skyrace': '/featured/jested-winter-skyrace.jpg', 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13': '/featured/trailova-zavist.jpg', 'cb-silvestrovsky-beh-okolo-3-prehrad-2026': '/featured/silvestr-3-prehrady.jpg' }
+const FEAT_IMG = { 'rl-palestra-kbelska-10': '/featured/kbelska-10.jpg', 'rl-poricanske-jelito': '/featured/poricanske-jelito.jpg', 'cb-zimni-beh-na-blanik-2027': '/featured/zimni-beh-na-blanik.jpg', 'js-winter-skyrace': '/featured/jested-winter-skyrace.jpg', 't3-trailova-zavist-klubovna-tj-sokol-zvole-hlavni-197-252-45-zv-2026-12-13': '/featured/trailova-zavist.jpg', 'cb-silvestrovsky-beh-okolo-3-prehrad-2026': '/featured/silvestr-3-prehrady.jpg' }
 // vlastní popisy závodů složené z údajů (stejné jako na stránce závodu)
 const tmpD = path.join('node_modules', '.cache', 'describe.prerender.mjs')
 await build({ entryPoints: ['src/lib/describe.ts'], bundle: true, format: 'esm', platform: 'node', outfile: tmpD, logLevel: 'silent' })

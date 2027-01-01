@@ -9,6 +9,7 @@ export const FEATURED = [
   { id: 'cb-silvestrovsky-beh-okolo-3-prehrad-2026', name: 'Silvestrovský běh okolo 3 přehrad', place: 'Jablonec nad Nisou', hook: 'Silvestrovská pětka kolem jabloneckých přehrad', img: '/featured/silvestr-3-prehrady.jpg', pos: '50% 45%' },
   { id: 'rl-poricanske-jelito', hook: 'Zimní desítka s jelitem v cíli', img: '/featured/poricanske-jelito.jpg', pos: '50% 40%' },
   { id: 'cb-zimni-beh-na-blanik-2027', name: 'Zimní běh na Blaník', place: 'Načeradec', hook: 'Zimní trail na bájný Blaník', img: '/featured/zimni-beh-na-blanik.jpg', pos: '50% 40%' },
+  { id: 'rl-palestra-kbelska-10', place: 'Praha-Kbely', hook: 'Silniční desítka na uzavřené trati v Praze', img: '/featured/kbelska-10.jpg', pos: '50% 62%' },
 ]
 
 // Odznak „TOP“ v seznamu: horní trojice + ruční výběr zajímavých závodů (pestrý mix termínů, krajů a typů)

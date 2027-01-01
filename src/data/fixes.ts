@@ -55,6 +55,7 @@ export function applyFixes(races) {
     if (!p) continue
     for (const k of Object.keys(p)) r[k] = k === 'links' ? { ...(r.links || {}), ...p.links } : p[k]
     if (p.tracks) r.tracksYear = 2027
+    if (typeof p.lat === 'number') r.gps = p.gps !== false // ověřené místo startu (gps: false = jen lepší střed obce)
   }
   return races
 }

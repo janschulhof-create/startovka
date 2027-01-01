@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
+import { navLink, mapyUrl, googleUrl, wazeUrl } from './lib/nav'
 import { tr, getLang, setLangGlobal } from './lib/i18n'
 import {
   RACES, HOME, MON, DOW, DISTS, SURFS, SURFLAB, TERR, FLAGS, SERIES, PLATS, STATUS, RADII, KRAJE, KMP, TERRLAB, PAGE,
@@ -824,8 +825,9 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
   const warn = r.reported >= 2 ? <span className="tag" style={{ background: '#FDECEC', color: '#912018', marginLeft: 6 }}>{tr('⚠ Nahlášeno jako možná zrušené – ověř u pořadatele')}</span> : null
   const d = new Date(r.from + 'T12:00:00')
   const d2 = r.to ? new Date(r.to + 'T12:00:00') : null
-  const ll = r.lat + ',' + r.lon
-  const placeFull = r.place + (r.venue ? ' – ' + r.venue : '')
+  // přesné místo startu známe jen u části závodů, jinak bod leží ve středu obce
+  const navNote = r.gps ? null : <span style={{ fontSize: 12.5, color: '#5A5F66', flexBasis: '100%', textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>{tr('Navigace vede do obce. Přesné místo startu najdeš u pořadatele.')}</span>
+  const placeFull = !r.venue ? r.place : r.venue.startsWith(r.place.split(/ – |,/)[0]) ? r.venue : r.place + ' – ' + r.venue
   const terr = terrainOf(r)
   let trackNote = r.note || ''
   if (r.tracksYear < 2027) trackNote = (trackNote ? trackNote + ' · ' : '') + tr('tratě podle ročníku ') + r.tracksYear
@@ -878,7 +880,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         {addResBtn}
         <div className="mact">
           {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || sent || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
-          {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Navigovat')}</a>}
+          {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" {...navLink(r)}>{tr('Navigovat')}</a>}
           <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tr('Méně') : tr('Více')}</button>
         </div>
         {open && (
@@ -897,9 +899,10 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
               {lk.res && !past && <a href={lk.res[1]} target="_blank" rel="noopener">{tr('Minulé ročníky')}</a>}
             </div>
             <div className="mlinks"><span>{tr('Navigace:')}</span>
-              <a href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Mapy.cz')}</a>
-              <a href={'https://www.google.com/maps/dir/?api=1&destination=' + ll} target="_blank" rel="noopener">{tr('Google')}</a>
-              <a href={'https://waze.com/ul?ll=' + ll + '&navigate=yes'} target="_blank" rel="noopener">{tr('Waze')}</a>
+              <a href={mapyUrl(r)} target="_blank" rel="noopener">{tr('Mapy.cz')}</a>
+              <a href={googleUrl(r)} target="_blank" rel="noopener">{tr('Google')}</a>
+              <a href={wazeUrl(r)} target="_blank" rel="noopener">{tr('Waze')}</a>
+              {navNote}
             </div>
             <div className="mlinks"><span>{tr('Do kalendáře:')}</span>
               <a href={gcal} target="_blank" rel="noopener">{tr('Google')}</a>
@@ -933,7 +936,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         {social}
         <p style={{ margin: 0, fontSize: 14, color: '#4A4F56', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Icon d={<><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>} />
-          <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + ll} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? tr('kousek od vás') : '≈ ' + km + tr(' km od vás')}
+          <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + (r.gps || !r.venue ? r.lat + ',' + r.lon : encodeURIComponent(placeFull))} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? tr('kousek od vás') : '≈ ' + km + tr(' km od vás')}
         </p>
         <p className="times">
           <Icon d={<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>} />
@@ -975,9 +978,9 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         <div className="acts">
           <div className="agrp">
             <span className="alab">{tr('Navigovat')}</span>
-            <a className="act" href={'https://mapy.cz/fnc/v1/route?mapset=traffic&end=' + r.lon + ',' + r.lat} target="_blank" rel="noopener">{tr('Mapy.cz')}</a>
-            <a className="act" href={'https://www.google.com/maps/dir/?api=1&destination=' + ll} target="_blank" rel="noopener">{tr('Google')}</a>
-            <a className="act" href={'https://waze.com/ul?ll=' + ll + '&navigate=yes'} target="_blank" rel="noopener">{tr('Waze')}</a>
+            <a className="act" href={mapyUrl(r)} target="_blank" rel="noopener">{tr('Mapy.cz')}</a>
+            <a className="act" href={googleUrl(r)} target="_blank" rel="noopener">{tr('Google')}</a>
+            <a className="act" href={wazeUrl(r)} target="_blank" rel="noopener">{tr('Waze')}</a>
           </div>
           <div className="agrp">
             <span className="alab">{tr('Do kalendáře')}</span>
@@ -985,6 +988,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
             <button className="act" onClick={() => downloadIcs([r], r.id + '.ics', r.name)}>Apple / Outlook</button>
           </div>
           <span style={{ fontSize: 13, color: '#5A5F66' }}>{travel}</span>
+          {navNote}
         </div>
         </>)}
       </div>
