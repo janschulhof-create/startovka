@@ -104,7 +104,7 @@ const norm = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().tri
 function findPlace(q) {
   const n = norm(q || '')
   if (n) { const exact = PLACE_NAMES.find((p) => norm(p) === n) || PLACE_NAMES.find((p) => norm(p).startsWith(n)); if (exact) return { name: exact, lat: CITIES[exact][0], lon: CITIES[exact][1], found: true } }
-  return { name: 'Turnov', lat: HOME.lat, lon: HOME.lon, found: false }
+  return { name: 'Praha', lat: HOME.lat, lon: HOME.lon, found: false }
 }
 function kmFrom(h, r) { const R0 = 6371, t = Math.PI / 180; const dLat = (r.lat - h.lat) * t, dLon = (r.lon - h.lon) * t; const a = Math.sin(dLat / 2) ** 2 + Math.cos(h.lat * t) * Math.cos(r.lat * t) * Math.sin(dLon / 2) ** 2; return Math.round(2 * R0 * Math.asin(Math.sqrt(a)) * 1.3 / 5) * 5 }
 
@@ -132,7 +132,7 @@ export default function App() {
   const [s, setS] = useState(INITIAL)
   const PREF = 'startovka.home'
   const pref0 = (() => { try { return JSON.parse(localStorage.getItem(PREF) || 'null') } catch { return null } })()
-  const [loc, setLoc] = useState(pref0 && pref0.name ? pref0.name : 'Turnov')
+  const [loc, setLoc] = useState(pref0 && pref0.name ? pref0.name : 'Praha') // výchozí místo, dokud si člověk nezvolí svoje
   const [geo, setGeo] = useState(pref0 && pref0.geo ? pref0.geo : null)
   const [hasPref, setHasPref] = useState(!!pref0)
   const [geoMsg, setGeoMsg] = useState('')
@@ -179,7 +179,7 @@ export default function App() {
     else if (!pageKind && !blogSlug && !landM) document.title = tr('Rundar – běžecké závody v Česku')
   }, [routeRace, pageKind])
   const nearbyOf = (r) => RACES.filter((x) => x.id !== r.id && !isPast(x) && !(x.user && x.reported >= 3)).map((x) => [x, kmFrom(r, x)]).filter((a) => a[1] <= 40).sort((a, b) => a[0].from.localeCompare(b[0].from)).slice(0, 6).map((a) => a[0])
-  const cardProps = (r) => ({ onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onResults: () => setAddRes(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
+  const cardProps = (r) => ({ own0: hasPref, onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onResults: () => setAddRes(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [sheet])
   const home = useMemo(() => geo ? { name: 'tvoje poloha (u ' + geo.near + ')', short: geo.near, lat: geo.lat, lon: geo.lon, found: true, geo: true } : findPlace(loc), [loc, geo])
   useEffect(() => {
@@ -192,7 +192,7 @@ export default function App() {
     setGeoMsg(tr('Zjišťuji polohu…'))
     navigator.geolocation.getCurrentPosition((p) => {
       const lat = p.coords.latitude, lon = p.coords.longitude
-      let best = 'Turnov', bd = 1e9
+      let best = 'Praha', bd = 1e9
       PLACE_NAMES.forEach((n) => { const c = CITIES[n]; const d = (c[0] - lat) ** 2 + ((c[1] - lon) * 0.65) ** 2; if (d < bd) { bd = d; best = n } })
       setGeo({ lat: Math.round(lat * 1000) / 1000, lon: Math.round(lon * 1000) / 1000, near: best }); setLoc(best); setHasPref(true); setGeoMsg(''); set({})
     }, (e) => setGeoMsg(e.code === 1 ? tr('Přístup k poloze je zamítnutý – povol ho v prohlížeči, nebo zadej město.') : tr('Polohu se nepodařilo zjistit – zadej město.')), { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 })
@@ -425,7 +425,7 @@ export default function App() {
                     {RADII.map((r) => <button key={r.id} className={s.radius === r.id ? 'qchip on' : 'qchip'} aria-pressed={s.radius === r.id} onClick={() => set({ radius: r.id })} style={{ minHeight: 48 }}>{r.id ? 'do ' + r.label : r.label}</button>)}
                   </div>
                 </div>
-                <p className="qhint">{geoMsg || (home.found ? tr('Vzdálenosti počítám od: ') + home.name + (hasPref ? tr(' · pamatuji si to v tomto prohlížeči') : '') : tr('Místo „') + loc + tr('“ zatím neznám, počítám od Turnova. Zkus větší město.'))}</p>
+                <p className="qhint">{geoMsg || (home.found ? tr('Vzdálenosti počítám od: ') + home.name + (hasPref ? tr(' · pamatuji si to v tomto prohlížeči') : '') : tr('Místo „') + loc + tr('“ zatím neznám, počítám od Prahy. Zkus větší město.'))}</p>
               </div>
               <div>
                 <label htmlFor="q" className="qlab" style={{ display: 'block' }}>{tr('Hledat:')}</label>
@@ -610,8 +610,20 @@ export default function App() {
             </div>
           )}
 
+          {!isMuj && !hasPref && (
+            <div className="locbox">
+              <p><b>{tr('Odkud vyrážíš?')}</b> {tr('Zvol si svoje místo a uvidíš, jak to máš na závody daleko. Zatím počítám od Prahy.')}</p>
+              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="geobtn" onClick={useMyLocation}>{tr('📍 Použít moji polohu')}</button>
+                <button className="ghost" style={{ minHeight: 44 }} onClick={() => { if (mob) openLoc(); else { const el = document.getElementById('loc'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); el.select() } } }}>{tr('Zadat město')}</button>
+                <button className="linkbtn" style={{ color: '#5A5F66', fontWeight: 500 }} onClick={() => setHasPref(true)}>{tr('Praha mi vyhovuje')}</button>
+              </span>
+              {geoMsg && <p style={{ flexBasis: '100%', color: '#7C2D12' }}>{geoMsg}</p>}
+            </div>
+          )}
+
           {user && (s.view === 'seznam' || isMuj) && <ResultAsk user={user} races={RACES} saved={saved} myRes={myRes} myDist={myDist} today={TODAY} onSave={putResult} />}
-          {s.view === 'seznam' && !isMuj && <Featured races={RACES} today={TODAY} kmOf={kmOf} go={go} mob={mob} />}
+          {s.view === 'seznam' && !isMuj && <Featured own0={hasPref} races={RACES} today={TODAY} kmOf={kmOf} go={go} mob={mob} />}
           {s.view === 'seznam' && !isMuj && <ForYou list={forYou.slice(0, 3)} kmOf={kmOf} go={go} onSave={toggleSave} mob={mob} />}
 
           {mob ? (
@@ -651,18 +663,6 @@ export default function App() {
           {!isMuj && active.length > 0 && (
             <div className={mob ? 'mscroll' : ''} style={{ display: 'flex', flexWrap: mob ? 'nowrap' : 'wrap', gap: 8 }}>
               {active.map((a) => <button key={a.label} className="chip" onClick={a.fn} aria-label={'Odebrat filtr ' + a.label} style={{ background: '#FCE9DD', borderColor: '#F2C4A6', color: '#7C2D12', minHeight: 34, padding: '4px 12px' }}>{a.label}  ✕</button>)}
-            </div>
-          )}
-
-          {!isMuj && !hasPref && (
-            <div className="locbox">
-              <p><b>{tr('Odkud vyrážíš?')}</b> {tr('Vzdálenosti teď počítám od Turnova. Nastav si svoje místo – zapamatuju si ho.')}</p>
-              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button className="geobtn" onClick={useMyLocation}>{tr('📍 Použít moji polohu')}</button>
-                <button className="ghost" style={{ minHeight: 44 }} onClick={() => { if (mob) openLoc(); else { const el = document.getElementById('loc'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); el.select() } } }}>{tr('Zadat město')}</button>
-                <button className="linkbtn" style={{ color: '#5A5F66', fontWeight: 500 }} onClick={() => setHasPref(true)}>{tr('Turnov mi vyhovuje')}</button>
-              </span>
-              {geoMsg && <p style={{ flexBasis: '100%', color: '#7C2D12' }}>{geoMsg}</p>}
             </div>
           )}
 
@@ -812,7 +812,7 @@ function RaceSources({ src }) {
   )
 }
 
-function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, onResults, initOpen = false }) {
+function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, onResults, own0 = true, initOpen = false }) {
   const going = !((r.to || r.from) < TODAY) && r.going >= 2 ? <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: '#7C2D12' }}>👟 {tr('V kalendáři ho má')} {r.going} {r.going < 5 ? tr('běžci') : tr('běžců')}</p> : null
   const social = initOpen && !((r.to || r.from) < TODAY) ? <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><button className="ghost" onClick={onInvite} style={{ borderColor: '#C2410C', color: '#C2410C' }}>{tr('Pozvat kamarády')}</button>{going}</div> : going
   // v den závodu (od startu) už jde přidat výsledky, i když je závod do půlnoci ještě v kalendáři
@@ -833,7 +833,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
   if (r.tracksYear < 2027) trackNote = (trackNote ? trackNote + ' · ' : '') + tr('tratě podle ročníku ') + r.tracksYear
   const lk = r.links || {}
   const mins = Math.round(km / 65 * 60 + 10)
-  const travel = km <= 5 ? tr('Start kousek od vás') : '≈ ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min') + tr(' autem z: ') + loc
+  const travel = km <= 5 ? (own0 ? tr('Start kousek od vás') : tr('Praha a okolí')) : '≈ ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min') + tr(' autem z: ') + loc
   const ymd = r.from.replace(/-/g, '')
   const e = new Date((r.to || r.from) + 'T12:00:00'); e.setDate(e.getDate() + 1)
   const p2 = (x) => (x < 10 ? '0' : '') + x
@@ -866,7 +866,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h3>{nameLink()}</h3>
-            <p className="mplace">{r.place.split(' – ')[0]} · {km <= 5 ? 'kousek od tebe' : '≈ ' + km + ' km'}{r.start ? ' · ' + r.start : ''}</p>
+            <p className="mplace">{r.place.split(' – ')[0]} · {km <= 5 ? (own0 ? tr('kousek od tebe') : tr('Praha a okolí')) : '≈ ' + km + ' km' + (own0 ? '' : tr(' od Prahy'))}{r.start ? ' · ' + r.start : ''}</p>
             <div className="mtrk">
               <span className={'surf s-' + r.surface}>{SURFLAB[r.surface] || r.surface}</span>
               {r.tracks.slice(0, 4).map((t, i) => <span key={i} className="trk"><b>{fmtKm(t[0])} km</b></span>)}
@@ -936,7 +936,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         {social}
         <p style={{ margin: 0, fontSize: 14, color: '#4A4F56', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Icon d={<><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>} />
-          <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + (r.gps || !r.venue ? r.lat + ',' + r.lon : encodeURIComponent(placeFull))} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? tr('kousek od vás') : '≈ ' + km + tr(' km od vás')}
+          <a className="plink" href={'https://www.google.com/maps/search/?api=1&query=' + (r.gps || !r.venue ? r.lat + ',' + r.lon : encodeURIComponent(placeFull))} target="_blank" rel="noopener">{placeFull}</a>, {regionLabel(r.region)} · {km <= 5 ? (own0 ? tr('kousek od vás') : tr('Praha a okolí')) : '≈ ' + km + (own0 ? tr(' km od vás') : ' km' + tr(' od Prahy'))}
         </p>
         <p className="times">
           <Icon d={<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>} />

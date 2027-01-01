@@ -782,7 +782,7 @@ RACES.forEach(function(r){
   if(night&&r.flags.indexOf('noční')<0)r.flags.push('noční');
 });
 
-var HOME = {lat:50.587,lon:15.157};
+var HOME = {lat:50.087,lon:14.421}; // výchozí místo: Praha
 var MON = (['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro']).map(function(x){return tr(x);});
 var DOW = ['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'].map(function(x){return tr(x);});
 var DISTS = [{id:'5',label:tr('5 km'),lo:3,hi:7},{id:'10',label:tr('10 km'),lo:8,hi:12},{id:'21',label:tr('Půlmaraton'),lo:18,hi:25},{id:'42',label:tr('Maraton'),lo:40,hi:45},{id:'ultra',label:tr('Ultra 45+'),lo:45.01,hi:9999}];

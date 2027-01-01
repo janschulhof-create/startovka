@@ -32,7 +32,7 @@ function when(r) {
   return s
 }
 
-export default function Featured({ races, today, kmOf, go, mob }) {
+export default function Featured({ races, today, kmOf, go, mob, own0 = true }) {
   const byId = new Map(races.map((r) => [r.id, r]))
   const list = FEATURED.map((f) => ({ f, r: byId.get(f.id) })).filter((x) => x.r && (x.r.to || x.r.from) >= today).slice(0, 3)
   if (!list.length) return null
@@ -56,7 +56,7 @@ export default function Featured({ races, today, kmOf, go, mob }) {
                 </div>
                 <div className="feat-body">
                   <h3>{f.name || r.name}</h3>
-                  <p className="feat-place">📍 {f.place || r.place}{km != null ? ' · ' + Math.round(km) + ' km ' + tr('od tebe') : ''}</p>
+                  <p className="feat-place">📍 {f.place || r.place}{km != null ? ' · ' + Math.round(km) + ' km ' + (own0 ? tr('od tebe') : tr('od Prahy')) : ''}</p>
                   {f.hook && <p className="feat-hook">{tr(f.hook)}</p>}
                   <div className="feat-trk">{r.tracks.slice(0, 4).map((t, i) => <span key={i} className="trk"><b>{fmtKm(t[0])} km</b></span>)}</div>
                 </div>

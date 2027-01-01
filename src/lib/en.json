@@ -176,7 +176,6 @@
  "Vytvořit účet": "Create account",
  "Vzdálenost:": "Distance:",
  "Vzdálenosti počítám od: ": "Distances from: ",
- "Vzdálenosti teď počítám od Turnova. Nastav si svoje místo – zapamatuju si ho.": "Distances are measured from Turnov now. Set your own place – I'll remember it.",
  "Více": "More",
  "Víkend ": "Weekend ",
  "Vítej zpátky. Tvůj kalendář závodů na tebe čeká.": "Welcome back. Your race calendar is waiting.",
@@ -246,7 +245,6 @@
  "Štafety": "Relays",
  "Žádné doběhnuté závody pro tyto filtry": "No finished races for these filters",
  "Žádný závod neodpovídá filtrům": "No race matches your filters",
- "“ zatím neznám, počítám od Turnova. Zkus větší město.": "” is unknown, using Turnov. Try a bigger town.",
  "♡ Uložit závod": "♡ Save race",
  "♥ Můj kalendář": "♥ My calendar",
  "♥ V mém kalendáři": "♥ In my calendar",
@@ -342,7 +340,6 @@
  "Registrace": "Sign up",
  "Seznam": "List",
  "Zadat město": "Enter a town",
- "Turnov mi vyhovuje": "Turnov is fine",
  "Stáhnout do kalendáře (.ics)": "Download to calendar (.ics)",
  "Zpět na všechny závody": "Back to all races",
  "Procházet závody": "Browse races",
@@ -593,5 +590,12 @@
  "Chceš si zapsat čas nebo přidat výsledkovku?": "Want to log your time or add race results?",
  "Ukážeme ti jak": "See how",
  "Navigace vede do obce. Přesné místo startu najdeš u pořadatele.": "Navigation leads to the town. Find the exact start with the organiser.",
- "Silniční desítka na uzavřené trati v Praze": "Road 10K on a closed course in Prague"
+ "Silniční desítka na uzavřené trati v Praze": "Road 10K on a closed course in Prague",
+ "Zvol si svoje místo a uvidíš, jak to máš na závody daleko. Zatím počítám od Prahy.": "Choose your place to see how far the races are. Until then, distances are from Prague.",
+ "“ zatím neznám, počítám od Prahy. Zkus větší město.": "” is unknown, using Prague. Try a bigger town.",
+ "Praha mi vyhovuje": "Prague is fine",
+ "Praha a okolí": "Prague area",
+ " od Prahy": " from Prague",
+ "od Prahy": "from Prague",
+ "kousek od tebe": "close to you"
 }
