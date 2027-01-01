@@ -597,5 +597,12 @@
  "Praha a okolí": "Prague area",
  " od Prahy": " from Prague",
  "od Prahy": "from Prague",
- "kousek od tebe": "close to you"
+ "kousek od tebe": "close to you",
+ "Čím chceš navigovat?": "Which app do you want to use?",
+ "Google Mapy": "Google Maps",
+ "Apple Mapy": "Apple Maps",
+ "Jiná aplikace v telefonu": "Another app on your phone",
+ "naposledy": "last used",
+ "Aplikace se neotevřela? Možná ji nemáš nainstalovanou.": "Didn’t the app open? It may not be installed.",
+ "Otevřít na webu": "Open on the web"
 }

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
-import { navLink, mapyUrl, googleUrl, wazeUrl } from './lib/nav'
+import { mapyUrl, googleUrl, wazeUrl } from './lib/nav'
 import { tr, getLang, setLangGlobal } from './lib/i18n'
 import {
   RACES, HOME, MON, DOW, DISTS, SURFS, SURFLAB, TERR, FLAGS, SERIES, PLATS, STATUS, RADII, KRAJE, KMP, TERRLAB, PAGE,
@@ -17,6 +17,7 @@ const AddRace = lazy(() => import('./components/AddRace'))
 import MyResult from './components/MyResult'
 const Landing = lazy(() => import('./components/Landing'))
 const Guides = lazy(() => import('./components/Guides'))
+const NavSheet = lazy(() => import('./components/NavSheet'))
 const AddResults = lazy(() => import('./components/AddResults'))
 const InviteCard = lazy(() => import('./components/InviteCard'))
 import ResultAsk from './components/ResultAsk'
@@ -170,6 +171,7 @@ export default function App() {
   const routed = !!(raceId || pageKind || blogSlug || landM)
   const [invite, setInvite] = useState(null)
   const [addRes, setAddRes] = useState(null)
+  const [nav, setNav] = useState(null)
   const [report, setReport] = useState(null)
   const [toastMsg, setToastMsg] = useState('')
   const toast = (m) => { setToastMsg(m); setTimeout(() => setToastMsg(''), 2600) }
@@ -179,7 +181,7 @@ export default function App() {
     else if (!pageKind && !blogSlug && !landM) document.title = tr('Rundar – běžecké závody v Česku')
   }, [routeRace, pageKind])
   const nearbyOf = (r) => RACES.filter((x) => x.id !== r.id && !isPast(x) && !(x.user && x.reported >= 3)).map((x) => [x, kmFrom(r, x)]).filter((a) => a[1] <= 40).sort((a, b) => a[0].from.localeCompare(b[0].from)).slice(0, 6).map((a) => a[0])
-  const cardProps = (r) => ({ own0: hasPref, onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onResults: () => setAddRes(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
+  const cardProps = (r) => ({ onNav: (place) => setNav({ r, place }), own0: hasPref, onOpen: () => go(raceUrl(r)), onShare: () => shareRace(r, toast), onReport: () => setReport(r), onInvite: () => setInvite(r), onResults: () => setAddRes(r), onEdit: user && r.submitter && r.submitter === user.id ? () => setEditRow(r.row) : null })
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [sheet])
   const home = useMemo(() => geo ? { name: 'tvoje poloha (u ' + geo.near + ')', short: geo.near, lat: geo.lat, lon: geo.lon, found: true, geo: true } : findPlace(loc), [loc, geo])
   useEffect(() => {
@@ -758,6 +760,7 @@ export default function App() {
       )}
 
       {report === 'msg' ? <ContactModal onClose={() => setReport(null)} /> : report && <ReportModal race={report} onClose={() => setReport(null)} />}
+      {nav && <Suspense fallback={null}><NavSheet r={nav.r} place={nav.place} onClose={() => setNav(null)} /></Suspense>}
       {addRes && <Suspense fallback={null}><AddResults r={addRes} onAdded={(u) => { putResLink(addRes.id, u); setVer((v) => v + 1) }} onClose={() => setAddRes(null)} /></Suspense>}
       {invite && <Suspense fallback={null}><InviteCard r={invite} km={myDist[invite.id]} toast={toast} onClose={() => setInvite(null)} /></Suspense>}
       {toastMsg && <div role="status" style={{ position: 'fixed', left: '50%', bottom: mob ? 84 : 28, transform: 'translateX(-50%)', background: '#15171A', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 90, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}>{toastMsg}</div>}
@@ -812,7 +815,7 @@ function RaceSources({ src }) {
   )
 }
 
-function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, onResults, own0 = true, initOpen = false }) {
+function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, onEdit, onInvite, onResults, onNav, own0 = true, initOpen = false }) {
   const going = !((r.to || r.from) < TODAY) && r.going >= 2 ? <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: '#7C2D12' }}>👟 {tr('V kalendáři ho má')} {r.going} {r.going < 5 ? tr('běžci') : tr('běžců')}</p> : null
   const social = initOpen && !((r.to || r.from) < TODAY) ? <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><button className="ghost" onClick={onInvite} style={{ borderColor: '#C2410C', color: '#C2410C' }}>{tr('Pozvat kamarády')}</button>{going}</div> : going
   // v den závodu (od startu) už jde přidat výsledky, i když je závod do půlnoci ještě v kalendáři
@@ -880,7 +883,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
         {addResBtn}
         <div className="mact">
           {!main ? null : main[2] ? <a className="btn" href={main[1]} onClick={openPage}>{main[0]}</a> : <a className={lk.reg || sent || (past && resMain) ? 'btn' : 'ghost'} href={main[1]} target="_blank" rel="noopener">{main[0]}</a>}
-          {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <a className="ghost" {...navLink(r)}>{tr('Navigovat')}</a>}
+          {past ? (r.webOwn ? <a className="ghost" href={r.web} target="_blank" rel="noopener">{tr('Web')}</a> : null) : <button className="ghost" onClick={() => onNav(placeFull)}>{tr('Navigovat')}</button>}
           <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tr('Méně') : tr('Více')}</button>
         </div>
         {open && (
@@ -898,12 +901,7 @@ function RaceCard({ r, km, loc, saved, onSave, mob, onOpen, onShare, onReport, o
               {lk.start && <a href={lk.start[1]} target="_blank" rel="noopener">{tr('Startovka')}</a>}
               {lk.res && !past && <a href={lk.res[1]} target="_blank" rel="noopener">{tr('Minulé ročníky')}</a>}
             </div>
-            <div className="mlinks"><span>{tr('Navigace:')}</span>
-              <a href={mapyUrl(r)} target="_blank" rel="noopener">{tr('Mapy.cz')}</a>
-              <a href={googleUrl(r)} target="_blank" rel="noopener">{tr('Google')}</a>
-              <a href={wazeUrl(r)} target="_blank" rel="noopener">{tr('Waze')}</a>
-              {navNote}
-            </div>
+            {navNote}
             <div className="mlinks"><span>{tr('Do kalendáře:')}</span>
               <a href={gcal} target="_blank" rel="noopener">{tr('Google')}</a>
               <button onClick={() => downloadIcs([r], r.id + '.ics', r.name)}>Apple / Outlook</button>
